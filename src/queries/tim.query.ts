@@ -24,6 +24,8 @@ export async function findTim(
 }
 
 export async function findTimsByUser(userId: string, include?: Prisma.TimInclude) {
+  // userId undefined di Prisma = tanpa filter (semua tim ikut terambil).
+  if (!userId) return [];
   return prisma.tim.findMany({
     where: { userId },
     include,

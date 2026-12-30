@@ -126,13 +126,14 @@ export const authOptions: AuthOptions = {
         } catch {
           return token; // DB sedang bermasalah: pakai token lama, jangan logout-kan semua orang
         }
-        // User sudah dihapus: cabut role-nya supaya token lama (mis. milik
-        // admin yang dihapus) tidak bisa dipakai lagi untuk aksi admin.
-        if (!fresh) return {} as typeof token;
+        // Melempar error = next-auth menganggap tidak ada sesi & menghapus cookie-nya.
+        // JANGAN kembalikan token kosong: sesi tanpa id lolos dari cek "sudah login",
+        // dan query Prisma dengan userId undefined berarti TANPA filter pemilik.
+        if (!fresh) throw new Error("Sesi dicabut: akun sudah dihapus");
         // Password sudah diganti/direset sejak sesi ini dibuat: cabut sesinya, supaya
         // pemegang cookie lama ikut keluar. Token sebelum fitur ini belum punya sidik.
         const sidik = sidikPassword(fresh.password);
-        if (token.sidikPw && token.sidikPw !== sidik) return {} as typeof token;
+        if (token.sidikPw && token.sidikPw !== sidik) throw new Error("Sesi dicabut: password sudah diganti");
         token.sidikPw = sidik;
         token.role = fresh.role;
       }
@@ -151,5 +152,8 @@ export const authOptions: AuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-// helper buat server
-export const getServerSession = () => nextAuthGetServerSession(authOptions);
+// helper buat server — sesi tanpa id pengguna dianggap belum login.
+export const getServerSession = async () => {
+  const session = await nextAuthGetServerSession(authOptions);
+  return session?.user?.id ? session : null;
+};
