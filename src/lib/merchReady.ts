@@ -1,12 +1,16 @@
 import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import prisma from "@/lib/prisma";
+import { sendMailTo } from "@/lib/mailer";
+import { escapeHtml } from "@/lib/escapeHtml";
 import type { ItemPesanan } from "@/lib/merchandise";
 import { incrementCounterUrutMerch } from "@/queries/merchandise.query";
 
 // Helper penjualan merchandise READY STOCK (setelah PO ditutup).
 
 export const BATAS_BAYAR_JAM = 48;
+// Lebih longgar: yang ditunggu panitia menghitung ongkir, bukan pembeli.
+export const BATAS_ONGKIR_JAM = 72;
 
 // Klien transaksi minimal (prisma di repo ini memakai extension, jadi tipe
 // Prisma.TransactionClient bawaan tidak cocok).
@@ -18,6 +22,10 @@ export const STATUS_KODE_AKTIF = ["MENUNGGU_BAYAR", "PENDING", "VERIFIED"];
 
 export function batasBayarDariSekarang(now = new Date()) {
   return new Date(now.getTime() + BATAS_BAYAR_JAM * 60 * 60 * 1000);
+}
+
+export function batasOngkirDariSekarang(now = new Date()) {
+  return new Date(now.getTime() + BATAS_ONGKIR_JAM * 60 * 60 * 1000);
 }
 
 export function buatAksesToken() {
@@ -57,24 +65,40 @@ export async function kembalikanStokMerch(tx: Tx, items: ItemPesanan[]) {
   }
 }
 
-// Pesanan READY yang lewat batas bayar → BATAL & stok kembali. Dipanggil saat
+// Pesanan READY yang lewat batas bayar / batas hitung ongkir → BATAL & stok kembali.
+// Pesanan MENUNGGU_ONGKIR lama (sebelum ada batas) batasBayar-nya null: tidak ikut dibatalkan. Dipanggil saat
 // halaman merchandise (publik/admin) dibuka & sebelum pesanan baru — tanpa cron.
 export async function kedaluwarsakanPesananReady() {
+  const kini = new Date();
   const lewat = await prisma.pesananMerch.findMany({
-    where: { jenis: "READY", status: "MENUNGGU_BAYAR", batasBayar: { lt: new Date() } },
-    select: { id: true },
+    where: { jenis: "READY", status: { in: ["MENUNGGU_BAYAR", "MENUNGGU_ONGKIR"] }, batasBayar: { lt: kini } },
+    select: { id: true, status: true },
   });
-  for (const { id } of lewat) {
+  for (const { id, status } of lewat) {
+    const tungguOngkir = status === "MENUNGGU_ONGKIR";
     try {
-      await prisma.$transaction(async (tx) => {
+      const batal = await prisma.$transaction(async (tx) => {
         const klaim = await tx.pesananMerch.updateMany({
-          where: { id, status: "MENUNGGU_BAYAR" },
-          data: { status: "BATAL", catatanAdmin: "Otomatis batal: lewat batas bayar" },
+          where: { id, status, batasBayar: { lt: kini } },
+          data: {
+            status: "BATAL",
+            catatanAdmin: tungguOngkir
+              ? `Otomatis batal: ongkir belum dihitung dalam ${BATAS_ONGKIR_JAM} jam`
+              : "Otomatis batal: lewat batas bayar",
+          },
         });
-        if (klaim.count === 0) return;
+        if (klaim.count === 0) return null;
         const p = await tx.pesananMerch.findUniqueOrThrow({ where: { id } });
         await kembalikanStokMerch(tx, p.items as ItemPesanan[]);
+        return p;
       });
+      // Bukan kelalaian pembeli, jadi diberi tahu. Tidak ditunggu: jangan menahan halaman.
+      if (batal && tungguOngkir)
+        void sendMailTo({
+          to: batal.email,
+          subject: "Pesanan Dibatalkan — Merchandise LPKBB Antareja 2026",
+          html: `<div style="font-family:sans-serif;max-width:520px;margin:auto"><p>Halo <b>${escapeHtml(batal.nama)}</b>,</p><p>Maaf, pesanan merchandise Anda otomatis dibatalkan karena ongkos kirimnya belum sempat dihitung panitia dalam ${BATAS_ONGKIR_JAM} jam. Anda belum membayar apa pun. Silakan pesan ulang atau hubungi panitia.</p></div>`,
+        }).catch((e) => console.error("Gagal kirim email pesanan batal:", e));
     } catch (e) {
       console.error("kedaluwarsakanPesananReady error:", e);
     }

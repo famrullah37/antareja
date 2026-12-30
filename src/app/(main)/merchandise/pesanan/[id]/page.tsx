@@ -78,6 +78,11 @@ export default async function PesananMerchPage(props: {
             Batas bayar: <b>{formatTanggalWib(p.batasBayar)} WIB</b>. Lewat dari itu pesanan otomatis batal.
           </p>
         )}
+        {p.status === "MENUNGGU_ONGKIR" && p.batasBayar && (
+          <p className="mt-1">
+            Kalau ongkir belum dihitung sampai <b>{formatTanggalWib(p.batasBayar)} WIB</b>, pesanan otomatis batal.
+          </p>
+        )}
         {p.status === "DIKIRIM" && p.resi && (
           <p className="mt-1">
             Kurir <b>{p.kurir}</b> · No. resi <b className="font-mono">{p.resi}</b>

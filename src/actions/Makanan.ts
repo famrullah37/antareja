@@ -3,7 +3,7 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { batasiAksi } from "@/lib/rateLimit";
 import { parseWibDatetimeLocal } from "@/lib/datetime";
 import { labelItemsMakanan, MAKS_PORSI_PER_MENU, sesiTerbuka, type ItemMakanan } from "@/lib/makanan";
@@ -206,12 +206,14 @@ export async function verifikasiPesananMakanan(id: string): Promise<Hasil> {
     if (pesanan.status !== "PENDING") return { success: false, message: "Pesanan sudah diproses" };
 
     const label = labelItemsMakanan(pesanan.items as ItemMakanan[]);
+    const pencatat = await pencatatKas();
     await prisma.$transaction([
       // Klaim atomik PENDING → VERIFIED (klik ganda tidak bikin kas dobel).
       prisma.pesananMakanan.update({ where: { id, status: "PENDING" }, data: { status: "VERIFIED" } }),
       // Nominal kas = yang benar-benar dibayar (subtotal + kode unik).
       prisma.kasTransaksi.create({
         data: {
+          ...pencatat,
           tipe: "PEMASUKAN",
           keterangan: `Makanan ${pesanan.sesi.nama}: ${label} (${pesanan.tim.nama_tim}) [#${pesanan.kodeUnik}]`,
           jumlah: pesanan.totalBayar,

@@ -210,6 +210,11 @@ export async function deleteUserForm(id: string, paksa = false) {
       };
     }
     await prisma.$transaction(async (tx) => {
+      // Riwayat pencairan fotografer tetap disimpan (tanpa relasi ke akun). Yang belum
+      // diproses harus diselesaikan dulu. Baris user dikunci, sama dengan ajukanPenarikan.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+      if (await tx.penarikanFotografer.count({ where: { fotograferId: id, status: "PENDING" } }))
+        throw new Error("PENARIKAN_MENUNGGU");
       for (const tim of user.tims) {
         await tx.penilaianBaru.deleteMany({ where: { timId: tim.id } });
         await tx.penilaian.deleteMany({ where: { tim_id: tim.id } });
@@ -221,7 +226,6 @@ export async function deleteUserForm(id: string, paksa = false) {
       await tx.transaksiFoto.updateMany({ where: { userId: id }, data: { userId: null } });
       await tx.album.updateMany({ where: { fotograferId: id }, data: { fotograferId: null } });
       await tx.foto.updateMany({ where: { fotograferId: id }, data: { fotograferId: null } });
-      await tx.penarikanFotografer.deleteMany({ where: { fotograferId: id } });
       await tx.transaksiVoting.updateMany({ where: { userId: id }, data: { userId: null } });
       await tx.pesananMerch.updateMany({ where: { userId: id }, data: { userId: null } });
       await tx.user.delete({ where: { id } });
@@ -230,7 +234,9 @@ export async function deleteUserForm(id: string, paksa = false) {
     await catatLog("HAPUS_USER", `${user.nama} <${user.email}> (${user.role})${timInfo}`);
     revalidatePath("/", "layout");
     return { success: true };
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === "PENARIKAN_MENUNGGU")
+      return { success: false, message: "Fotografer ini masih punya penarikan yang belum diproses. Bayar atau tolak dulu di Bagi Hasil Foto" };
     return { success: false };
   }
 }

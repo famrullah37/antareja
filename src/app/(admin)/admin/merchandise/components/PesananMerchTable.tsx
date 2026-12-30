@@ -224,9 +224,9 @@ export default function PesananMerchTable({ pesanan }: { pesanan: Pesanan[] }) {
                     <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${statusBadge[p.status] ?? ""}`}>
                       {statusLabel[p.status] ?? p.status}
                     </span>
-                    {p.status === "MENUNGGU_BAYAR" && p.batasBayar && (
+                    {(p.status === "MENUNGGU_BAYAR" || p.status === "MENUNGGU_ONGKIR") && p.batasBayar && (
                       <div className="text-xs text-gray-500 mt-1">
-                        s/d{" "}
+                        {p.status === "MENUNGGU_ONGKIR" ? "isi ongkir s/d" : "s/d"}{" "}
                         {new Date(p.batasBayar).toLocaleString("id-ID", {
                           day: "2-digit",
                           month: "short",

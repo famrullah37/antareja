@@ -21,7 +21,6 @@ export default async function BagiHasilFotoPage() {
     prisma.penarikanFotografer.findMany({
       orderBy: { createdAt: "desc" },
       take: 300,
-      include: { fotografer: { select: { nama: true } } },
     }),
   ]);
 
@@ -53,7 +52,7 @@ export default async function BagiHasilFotoPage() {
         fotografer={fotografer}
         penarikan={penarikan.map((p) => ({
           id: p.id,
-          fotografer: p.fotografer.nama,
+          fotografer: p.namaFotografer,
           jumlah: p.jumlah,
           biayaAdmin: p.biayaAdmin,
           rekening: `${p.bankNama} ${p.bankNoRek} a.n. ${p.bankAtasNama}`,

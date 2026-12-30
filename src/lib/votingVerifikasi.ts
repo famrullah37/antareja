@@ -2,7 +2,7 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { sendMailTo } from "@/lib/mailer";
 import { findTransaksiVoting } from "@/queries/voting.query";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -24,6 +24,8 @@ export async function markVotingVerified(transaksiId: string) {
   // Klaim atomik: hanya satu request yang bisa mengubah status ke VERIFIED —
   // cek-lalu-update biasa lolos dua kali bila tombol terkirim ganda (suara & kas dobel).
   // Status, suara & kas dalam satu transaksi: salah satu gagal = semua batal.
+  // Dari webhook tidak ada sesi: tercatat sebagai "Sistem".
+  const pencatat = await pencatatKas();
   const berhasil = await prisma.$transaction(async (tx) => {
     const klaim = await tx.transaksiVoting.updateMany({
       where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
@@ -48,6 +50,7 @@ export async function markVotingVerified(transaksiId: string) {
 
     await tx.kasTransaksi.create({
       data: {
+        ...pencatat,
         tipe: "PEMASUKAN",
         keterangan: `Dukungan Voting ${transaksi.jumlahVote}x untuk ${transaksi.tim.nama_tim} (${transaksi.nama}) [#${transaksi.kodeUnik}]`,
         // Catat totalBayar (bukan hargaSatuan x jumlahVote) — itulah uang yang benar-benar masuk ke rekening/QRIS,

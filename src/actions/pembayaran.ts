@@ -9,7 +9,7 @@ import { buildKuitansiPdf } from "@/lib/kuitansi";
 import { ensureNomorKuitansi } from "@/lib/nomorKuitansi";
 import { imageUploader } from "./fileUploader";
 import { sendMailTo } from "@/lib/mailer";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { escapeHtml } from "@/lib/escapeHtml";
 
 // Halaman /admin/pembayaran juga bisa diakses role BENDAHARA (lihat proxy),
@@ -317,6 +317,7 @@ async function setStatusPembayaran(timId: string, confirmed: boolean, isDP: bool
   // Serializable menolak (P2034) request yang bentrok — coba ulang: percobaan
   // berikutnya melihat entri yang sudah tercatat dan tidak menambah apa-apa,
   // jadi klik ganda tidak lagi tampil "gagal" ke admin.
+  const pencatat = await pencatatKas();
   for (let percobaan = 1; ; percobaan++) {
     try {
       await prisma.$transaction(
@@ -330,6 +331,7 @@ async function setStatusPembayaran(timId: string, confirmed: boolean, isDP: bool
           if (sudah >= targetKas) return;
           await tx.kasTransaksi.create({
             data: {
+              ...pencatat,
               tipe: "PEMASUKAN",
               keterangan:
                 tercatat._count === 0

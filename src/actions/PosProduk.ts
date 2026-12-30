@@ -4,7 +4,7 @@ import { getServerSession } from "@/lib/next-auth";
 import { revalidatePath } from "next/cache";
 import { Prisma, type TransaksiPOS } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { daftarUkuran } from "@/lib/merchandise";
 import {
   labelItemsPOS,
@@ -295,6 +295,7 @@ export async function jualProdukPOS(
     }
 
     const label = labelItemsPOS(items);
+    const pencatat = await pencatatKas();
     const transaksi = await prisma.$transaction(async (tx) => {
       // Potong stok atomik: gagal kalau stok sudah diambil kasir lain.
       for (const i of items) {
@@ -323,6 +324,7 @@ export async function jualProdukPOS(
       });
       await tx.kasTransaksi.create({
         data: {
+          ...pencatat,
           tipe: "PEMASUKAN",
           keterangan: `${nomorStrukPOS(t.nomor)} ${label}${namaPembeli ? ` (${namaPembeli})` : ""} — POS ${labelMetodePOS(input.metodePembayaran)}`,
           jumlah: total,

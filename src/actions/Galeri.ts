@@ -14,7 +14,7 @@ import {
   updateTransaksiFoto,
 } from "@/queries/galeri.query";
 import { incrementCounterUrutFoto } from "@/queries/tiket.query";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { imageUploader, validateUploadFile, bufferBukti } from "./fileUploader";
 import { addWatermark, VERSI_WATERMARK } from "@/lib/watermark";
@@ -621,6 +621,7 @@ export async function verifikasiFoto(transaksiId: string) {
     const t = transaksi as any;
     const kodeInfo = t.kodeUnik ? ` [#${t.kodeUnik}]` : "";
     const pembeliInfo = t.namaPembeli ? ` — ${t.namaPembeli}` : "";
+    const pencatat = await pencatatKas();
     const berhasil = await prisma.$transaction(async (tx) => {
       const klaim = await tx.transaksiFoto.updateMany({
         where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
@@ -628,7 +629,7 @@ export async function verifikasiFoto(transaksiId: string) {
       });
       if (klaim.count === 0) return false;
       await tx.kasTransaksi.create({
-        data: { tipe: "PEMASUKAN", keterangan: `Foto${pembeliInfo}${kodeInfo}`, jumlah: transaksi.harga, kategori: "FOTO", sumber: "FOTO", referensiId: transaksiId },
+        data: { ...pencatat, tipe: "PEMASUKAN", keterangan: `Foto${pembeliInfo}${kodeInfo}`, jumlah: transaksi.harga, kategori: "FOTO", sumber: "FOTO", referensiId: transaksiId },
       });
       return true;
     });

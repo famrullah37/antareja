@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { sendMailTo } from "@/lib/mailer";
 import QRCode from "qrcode";
 import { buildDynamicQrisImage, decodeQrisFromImage } from "@/lib/qris";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { catatPerubahanRekening } from "@/lib/rekeningLog";
 import { awalanDariKodePendek, hargaBerubah, hargaTiketTransaksi, kodeTiketPendek, labelBundling, MAKS_HARGA_TIKET, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
 
@@ -43,6 +43,7 @@ import { formatJamWib } from "@/lib/ujiCoba";
 import { buatKuitansiTiket } from "@/lib/kuitansiPenjualan";
 import { blokRingkasanPembayaran, kirimEmailPesananDiterima, notifPembayaranMasuk, type RingkasanPembayaran } from "@/lib/emailPembayaran";
 import { cekTokenKode, terbitkanTokenKode } from "@/lib/kodeUnikToken";
+import { MAKS_PESANAN_MENUNGGU, PESAN_TERLALU_BANYAK_MENUNGGU, samaPemesan } from "@/lib/batasPesanan";
 import { cekTandaPesanan, linkPesananTiket } from "@/lib/linkPesanan";
 
 // Ringkasan nominal transaksi tiket untuk email (pesanan diterima & verifikasi).
@@ -93,6 +94,15 @@ async function jumlahTertahan(db: Pick<typeof prisma, "transaksiTiket">, tiketId
     _sum: { jumlah: true },
   });
   return agg._sum.jumlah ?? 0;
+}
+
+// Pesanan PENDING menahan stok, jadi satu pembeli tidak boleh menumpuknya. Tiket
+// wajib tim tidak dihitung: sudah dibatasi satu pesanan per tim.
+async function terlaluBanyakMenunggu(db: Pick<typeof prisma, "transaksiTiket">, email: string, noHp: string) {
+  const n = await db.transaksiTiket.count({
+    where: { status: "PENDING", tiket: { khususTim: false }, OR: samaPemesan(email, noHp) },
+  });
+  return n >= MAKS_PESANAN_MENUNGGU;
 }
 
 // Jumlah tiket wajib per tim dari form admin (minimal 1).
@@ -401,6 +411,8 @@ export async function beliTiket(data: FormData) {
   }
   if (tiketCek.sisa - (await jumlahTertahan(prisma, tiketId)) < jumlah)
     return { success: false, message: "Stok tiket tidak mencukupi" };
+  if (!tiketCek.khususTim && (await terlaluBanyakMenunggu(prisma, email, noHp)))
+    return { success: false, message: PESAN_TERLALU_BANYAK_MENUNGGU };
 
   // Upload bukti dulu sebelum transaksi DB
   let buktiUrl: string | undefined;
@@ -425,6 +437,7 @@ export async function beliTiket(data: FormData) {
       if (!tiket || tiket.khususOts) throw new Error("TIKET_TIDAK_DITEMUKAN");
       if (hargaBerubah(data.get("hargaTampil"), tiket.harga)) throw new Error("HARGA_BERUBAH");
       if (jumlah < 1) throw new Error("JUMLAH_INVALID");
+      if (!tiket.khususTim && (await terlaluBanyakMenunggu(tx, email, noHp))) throw new Error("TERLALU_BANYAK_MENUNGGU");
       if (tiket.sisa - (await jumlahTertahan(tx, tiketId)) < jumlah) throw new Error("STOK_KURANG");
       if (!Number.isInteger(bundleJumlah) || bundleJumlah < 0 || bundleJumlah > jumlah)
         throw new Error("BUNDLE_INVALID");
@@ -497,6 +510,7 @@ export async function beliTiket(data: FormData) {
     if (msg === "HARGA_BERUBAH") return { success: false, message: PESAN_HARGA_BERUBAH };
     if (msg === "JUMLAH_INVALID") return { success: false, message: "Jumlah tiket tidak valid" };
     if (msg === "STOK_KURANG") return { success: false, message: "Stok tiket tidak mencukupi" };
+    if (msg === "TERLALU_BANYAK_MENUNGGU") return { success: false, message: PESAN_TERLALU_BANYAK_MENUNGGU };
     if (msg === "BUNDLE_INVALID") return { success: false, message: "Jumlah paket bundling tidak valid (maksimal 1 per tiket)" };
     if (msg === "KODE_UNIK_DIPAKAI") return { success: false, message: "Kode unik sudah terpakai, silakan coba lagi" };
     if (msg === "WAJIB_TIM_INVALID")
@@ -584,6 +598,7 @@ export async function jualTiketOffline(data: FormData) {
 
     // Stok, transaksi, QR & kas dalam SATU transaksi: dua kasir bersamaan tidak
     // bisa menjual melebihi sisa, dan tiket tidak terbit tanpa catatan kas.
+    const pencatat = await pencatatKas();
     const transaksi = await prisma.$transaction(async (tx) => {
       const stok = await tx.tiket.updateMany({
         where: { id: tiketId, sisa: { gte: jumlah } },
@@ -619,6 +634,7 @@ export async function jualTiketOffline(data: FormData) {
 
       await tx.kasTransaksi.create({
         data: {
+          ...pencatat,
           tipe: "PEMASUKAN",
           keterangan: `Tiket ${tiket.jenis} × ${jumlah}${labelBundling(transaksi)} (${nama}) — POS ${labelMetode}`,
           jumlah: totalBayarTiket({ ...transaksi, tiket }),
@@ -666,6 +682,7 @@ export async function verifikasiTiket(transaksiId: string) {
     // Klaim status + QR + potong stok + kas dalam SATU transaksi: kalau stok ternyata
     // tidak cukup (pesanan PENDING bisa melebihi kuota), semuanya dibatalkan —
     // dulu status sudah VERIFIED & QR terbuat tapi kas/email tidak jalan.
+    const pencatat = await pencatatKas();
     const hasil = await prisma.$transaction(async (tx) => {
       const klaim = await tx.transaksiTiket.updateMany({
         where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
@@ -688,6 +705,7 @@ export async function verifikasiTiket(transaksiId: string) {
 
       await tx.kasTransaksi.create({
         data: {
+          ...pencatat,
           tipe: "PEMASUKAN",
           keterangan: `Tiket ${transaksi.tiket.jenis} × ${transaksi.jumlah}${bundling} (${transaksi.nama})${transaksi.kodeUnik ? ` [#${transaksi.kodeUnik}]` : ""}`,
           jumlah: totalBayar,

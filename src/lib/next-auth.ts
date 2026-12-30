@@ -1,7 +1,7 @@
 import { sidikPassword, validateHash } from "@/lib/hash";
 import { findUser, findUserByEmail } from "@/queries/user.query"; // prisma query user
-import { catatLogLogin } from "@/lib/activityLog";
-import { batasiAksi, catatLoginGagal, loginDiblokir, resetLoginGagal } from "@/lib/rateLimit";
+import { catatLogLogin, catatLogLoginGagal } from "@/lib/activityLog";
+import { batasiAksi, catatLoginGagal, ipKlien, loginDiblokir, resetLoginGagal } from "@/lib/rateLimit";
 import { SESI_IDLE_MENIT } from "@/lib/sesi";
 import { Role } from "@prisma/client";
 import {
@@ -69,12 +69,14 @@ export const authOptions: AuthOptions = {
           const user = await findUserByEmail(credentials.email);
           if (!user) {
             await catatLoginGagal(credentials.email);
+            await catatLogLoginGagal(credentials.email, await ipKlien(), null);
             return null;
           }
 
           const isValidPassword = validateHash(credentials.password, user.password);
           if (!isValidPassword) {
             await catatLoginGagal(credentials.email);
+            await catatLogLoginGagal(credentials.email, await ipKlien(), user);
             return null;
           }
           await resetLoginGagal(credentials.email);

@@ -4,7 +4,7 @@ import { batasiAksi } from "@/lib/rateLimit";
 import { getServerSession } from "@/lib/next-auth";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { sendMailTo } from "@/lib/mailer";
 import { escapeHtml } from "@/lib/escapeHtml";
 import { cekDataPemesan } from "@/lib/validasi";
@@ -14,9 +14,12 @@ import { findKonfigMerch, incrementCounterUrutMerch } from "@/queries/merchandis
 import { compressPhoto, imageUploader, validateUploadFile, bufferBukti } from "./fileUploader";
 import { notifPembayaranMasuk } from "@/lib/emailPembayaran";
 import { cekTokenKode, terbitkanTokenKode } from "@/lib/kodeUnikToken";
+import { MAKS_PESANAN_MENUNGGU, PESAN_TERLALU_BANYAK_MENUNGGU, samaPemesan } from "@/lib/batasPesanan";
 import {
   batasBayarDariSekarang,
+  batasOngkirDariSekarang,
   BATAS_BAYAR_JAM,
+  BATAS_ONGKIR_JAM,
   buatAksesToken,
   kedaluwarsakanPesananReady,
   kembalikanStokMerch,
@@ -447,6 +450,7 @@ export async function verifikasiPesananMerch(id: string) {
 
     const items = pesanan.items as ItemPesanan[];
     const label = labelItems(items);
+    const pencatat = await pencatatKas();
     await prisma.$transaction([
       // Klaim atomik: status PENDING → VERIFIED sekali saja (tombol ganda tidak bikin kas dobel);
       // update dengan where status gagal (P2025) bila sudah diproses request lain.
@@ -454,6 +458,7 @@ export async function verifikasiPesananMerch(id: string) {
       // Nominal kas = yang benar-benar ditransfer (subtotal + kode unik).
       prisma.kasTransaksi.create({
         data: {
+          ...pencatat,
           tipe: "PEMASUKAN",
           keterangan: `Merchandise ${pesanan.jenis === "READY" ? "Ready" : "PO"}: ${label}${pesanan.ongkir ? ` + ongkir Rp${pesanan.ongkir}` : ""} (${pesanan.nama}) [#${pesanan.kodeUnik}]`,
           jumlah: pesanan.totalBayar,
@@ -641,6 +646,16 @@ export async function pesanMerchReady(data: FormData) {
 
   try {
     const pesanan = await prisma.$transaction(async (tx) => {
+      // Kunci per pembeli: dua kiriman bersamaan tidak sama-sama lolos hitungan.
+      await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`merch-ready:${email.toLowerCase()}`}))) AS kunci`;
+      const menunggu = await tx.pesananMerch.count({
+        where: {
+          jenis: "READY",
+          status: { in: ["MENUNGGU_ONGKIR", "MENUNGGU_BAYAR", "PENDING"] },
+          OR: samaPemesan(email, noHp),
+        },
+      });
+      if (menunggu >= MAKS_PESANAN_MENUNGGU) throw new Error("TERLALU_BANYAK_MENUNGGU");
       for (const i of items) {
         const r = await tx.stokMerch.updateMany({
           where: { merchId: i.merchId, ukuran: i.ukuran ?? "", stok: { gte: i.jumlah } },
@@ -663,7 +678,7 @@ export async function pesanMerchReady(data: FormData) {
           pengiriman,
           alamat: ambil ? null : alamat,
           status: ambil ? "MENUNGGU_BAYAR" : "MENUNGGU_ONGKIR",
-          batasBayar: ambil ? batasBayarDariSekarang() : null,
+          batasBayar: ambil ? batasBayarDariSekarang() : batasOngkirDariSekarang(),
           aksesToken,
           ...(userId ? { user: { connect: { id: userId } } } : {}),
         },
@@ -675,7 +690,7 @@ export async function pesanMerchReady(data: FormData) {
       pesanan.status === "MENUNGGU_BAYAR" ? "Pesanan Diterima — Silakan Bayar" : "Pesanan Diterima — Menunggu Ongkir",
       pesanan.status === "MENUNGGU_BAYAR"
         ? `<p>Pesanan Anda (ambil sendiri) sudah kami terima. Total yang harus dibayar <b>${rpTeks(pesanan.totalBayar)}</b> (termasuk kode unik). Bayar &amp; unggah bukti paling lambat <b>${BATAS_BAYAR_JAM} jam</b>, lewat dari itu pesanan otomatis batal.</p>`
-        : `<p>Pesanan Anda sudah kami terima dan barangnya sudah kami sisihkan. Panitia akan menghitung <b>ongkos kirim</b> ke alamat Anda, lalu mengirim email berisi total pembayaran.</p>`
+        : `<p>Pesanan Anda sudah kami terima dan barangnya sudah kami sisihkan. Panitia akan menghitung <b>ongkos kirim</b> ke alamat Anda, lalu mengirim email berisi total pembayaran. Kalau belum dihitung dalam <b>${BATAS_ONGKIR_JAM} jam</b>, pesanan otomatis batal.</p>`
     );
     await catatLog("PESAN_MERCH_READY", `${labelItems(items)} (${nama}) — ${pengiriman}`);
     revalidateReady();
@@ -683,6 +698,7 @@ export async function pesanMerchReady(data: FormData) {
   } catch (e: any) {
     if (typeof e?.message === "string" && e.message.startsWith("STOK:"))
       return { success: false, message: `Stok ${e.message.slice(5)} tidak cukup, muat ulang halaman` };
+    if (e?.message === "TERLALU_BANYAK_MENUNGGU") return { success: false, message: PESAN_TERLALU_BANYAK_MENUNGGU };
     console.error("pesanMerchReady error:", e);
     return { success: false, message: "Gagal memproses pesanan" };
   }

@@ -3,7 +3,7 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { sendMailTo } from "@/lib/mailer";
 import { escapeHtml } from "@/lib/escapeHtml";
 import { saldoFotografer } from "@/lib/bagiHasilFoto";
@@ -53,7 +53,7 @@ export async function ajukanPenarikan(data: FormData): Promise<Hasil> {
       const saldo = pendapatan - (terpakai._sum.jumlah ?? 0);
       if (jumlah > saldo) return { saldo };
       await tx.penarikanFotografer.create({
-        data: { fotograferId: user.id, jumlah, biayaAdmin, bankNama, bankNoRek, bankAtasNama, catatan },
+        data: { fotograferId: user.id, namaFotografer: user.nama, jumlah, biayaAdmin, bankNama, bankNoRek, bankAtasNama, catatan },
       });
       return null;
     });
@@ -102,16 +102,18 @@ export async function prosesPenarikan(data: FormData): Promise<Hasil> {
   }
 
   try {
+    const pencatat = await pencatatKas();
     const p = await prisma.$transaction(async (tx) => {
-      const p = await tx.penarikanFotografer.findUnique({ where: { id }, include: { fotografer: true } });
+      const p = await tx.penarikanFotografer.findUnique({ where: { id } });
       if (!p || p.status !== "PENDING") return null;
       let kasId: string | null = null;
       if (aksi === "DIBAYAR") {
         const kas = await tx.kasTransaksi.create({
           data: {
+            ...pencatat,
             tipe: "PENGELUARAN",
             // Saldo fotografer berkurang `jumlah`; yang ditransfer jumlah − biaya admin.
-            keterangan: `Bagi hasil foto — ${p.fotografer.nama} (${p.bankNama} ${p.bankNoRek}) · ditransfer Rp${(p.jumlah - p.biayaAdmin).toLocaleString("id-ID")} + biaya admin Rp${p.biayaAdmin.toLocaleString("id-ID")}`,
+            keterangan: `Bagi hasil foto — ${p.namaFotografer} (${p.bankNama} ${p.bankNoRek}) · ditransfer Rp${(p.jumlah - p.biayaAdmin).toLocaleString("id-ID")} + biaya admin Rp${p.biayaAdmin.toLocaleString("id-ID")}`,
             jumlah: p.jumlah,
             kategori: "BAGI_HASIL_FOTO",
             sumber: "FOTO",
@@ -131,13 +133,14 @@ export async function prosesPenarikan(data: FormData): Promise<Hasil> {
     if (!p) return { success: false, message: "Pengajuan sudah diproses" };
     await catatLog(
       aksi === "DIBAYAR" ? "BAYAR_PENARIKAN_FOTO" : "TOLAK_PENARIKAN_FOTO",
-      `${p.fotografer.nama} — Rp${p.jumlah.toLocaleString("id-ID")}${catatanAdmin ? ` · ${catatanAdmin}` : ""}`
+      `${p.namaFotografer} — Rp${p.jumlah.toLocaleString("id-ID")}${catatanAdmin ? ` · ${catatanAdmin}` : ""}`
     );
+    const akun = await prisma.user.findUnique({ where: { id: p.fotograferId }, select: { email: true } });
     // Tidak ditunggu: email gagal tidak membatalkan pencairan yang sudah tercatat.
-    void sendMailTo({
-      to: p.fotografer.email,
+    if (akun) void sendMailTo({
+      to: akun.email,
       subject: `Penarikan bagi hasil foto ${aksi === "DIBAYAR" ? "sudah dibayar" : "ditolak"}`,
-      html: `<div style="font-family:sans-serif;max-width:520px;margin:auto"><p>Halo <b>${escapeHtml(p.fotografer.nama)}</b>,</p><p>Penarikan Anda sebesar <b>Rp${p.jumlah.toLocaleString("id-ID")}</b> ${
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:auto"><p>Halo <b>${escapeHtml(p.namaFotografer)}</b>,</p><p>Penarikan Anda sebesar <b>Rp${p.jumlah.toLocaleString("id-ID")}</b> ${
         aksi === "DIBAYAR"
           ? `ditandai sudah dibayar. Yang ditransfer Rp${(p.jumlah - p.biayaAdmin).toLocaleString("id-ID")} ke ${escapeHtml(p.bankNama)} ${escapeHtml(p.bankNoRek)}. Jika uang belum masuk, segera hubungi Admin.`
           : "ditolak dan saldonya kembali ke akun Anda."

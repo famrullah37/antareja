@@ -30,7 +30,6 @@ model User {
   transaksiFoto     TransaksiFoto[]
   albumFotografer   Album[]           @relation("AlbumFotografer")
   fotoFotografer    Foto[]            @relation("FotoFotografer")
-  penarikanFoto     PenarikanFotografer[]
   transaksiVoting   TransaksiVoting[]
   activityLogs      ActivityLog[]
 }
@@ -782,7 +781,13 @@ model KasTransaksi {
   nota        String?
   sumber      String   @default("MANUAL")
   referensiId String?
+  // Tanggal transaksi; untuk kas manual dipilih pengguna.
   createdAt   DateTime @default(now())
+  // Waktu input sebenarnya & pembuatnya (snapshot, tanpa relasi ke User).
+  // null = dicatat sebelum kolom ini ada.
+  dicatatAt    DateTime? @default(now())
+  dibuatOlehId String?
+  dibuatOleh   String?
 }
 
 // ─── Kategori Lomba ──────────────────────────────────────────────────────────
@@ -1177,9 +1182,12 @@ model KuitansiManual {
 // Penarikan (withdraw) saldo bagi hasil foto oleh fotografer. status: PENDING
 // (diajukan) → DIBAYAR (bendahara transfer, tercatat sebagai pengeluaran Kas)
 // atau DITOLAK. Saldo = bagian fotografer − penarikan PENDING/DIBAYAR.
+// Tanpa relasi ke User: riwayat uang keluar tidak boleh ikut hilang saat akun
+// dihapus, dan fotograferId tetap dipakai menghitung yang sudah dibayar.
 model PenarikanFotografer {
   id            String    @id @default(uuid())
   fotograferId  String
+  namaFotografer String   @default("")
   jumlah        Int
   // Snapshot biaya admin transfer saat diajukan; diterima = jumlah − biayaAdmin.
   biayaAdmin    Int       @default(0)
@@ -1194,7 +1202,6 @@ model PenarikanFotografer {
   diprosesOleh  String?
   diprosesAt    DateTime?
   createdAt     DateTime  @default(now())
-  fotografer    User      @relation(fields: [fotograferId], references: [id], onDelete: Cascade)
 
   @@index([fotograferId])
 }

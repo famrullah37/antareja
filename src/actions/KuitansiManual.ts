@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 import { nomorBaru } from "@/lib/nomorKuitansi";
 import { buatKuitansiManual } from "@/lib/kuitansiPenjualan";
 import { KATEGORI_KAS_PEMASUKAN, METODE_KUITANSI_MANUAL } from "@/lib/kuitansiManual";
@@ -58,12 +58,14 @@ export async function terbitkanKuitansiManual(data: FormData): Promise<HasilUndu
 
   try {
     const id = randomUUID();
+    const pencatat = await pencatatKas();
     const nomor = await prisma.$transaction(async (tx) => {
       const terbit = await nomorBaru(tx, tanggal);
       let kasId: string | null = null;
       if (catatKas) {
         const kas = await tx.kasTransaksi.create({
           data: {
+            ...pencatat,
             tipe: "PEMASUKAN",
             keterangan: `${untukPembayaran} — ${diterimaDari} (${terbit.nomor})`,
             jumlah,

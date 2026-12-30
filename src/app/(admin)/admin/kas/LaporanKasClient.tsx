@@ -21,6 +21,8 @@ type KasTransaksi = {
   kategori: string;
   nota: string | null;
   sumber: string;
+  dicatatAt: Date | null;
+  dibuatOleh: string | null;
   referensiId: string | null;
   createdAt: Date;
 };
@@ -62,6 +64,20 @@ function formatRupiah(n: number) {
 }
 function formatDate(d: Date) {
   return new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatWaktuInput(d: Date) {
+  return new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
+}
+
+function Pencatat({ k }: { k: KasTransaksi }) {
+  if (!k.dibuatOleh) return null;
+  return (
+    <div className="text-xs text-gray-400 font-normal">
+      dicatat {k.dibuatOleh}
+      {k.dicatatAt && ` · ${formatWaktuInput(k.dicatatAt)}`}
+    </div>
+  );
 }
 
 type Tab = "ringkasan" | "kas" | "tiket" | "foto";
@@ -115,6 +131,8 @@ export default function LaporanKasClient({ data }: { data: KasData }) {
       Vendor: k.vendor ?? "-",
       Kategori: k.kategori,
       Sumber: k.sumber,
+      "Dicatat Oleh": k.dibuatOleh ?? "-",
+      "Waktu Input": k.dicatatAt ? formatWaktuInput(k.dicatatAt) : "-",
     }));
     const tiketRows = data.transaksiTikets.filter((t) => t.status === "VERIFIED").map((t) => ({
       Tanggal: formatDate(t.createdAt),
@@ -314,6 +332,7 @@ export default function LaporanKasClient({ data }: { data: KasData }) {
                         <td className="px-4 py-2.5">
                           <div className="font-medium">{k.keterangan}</div>
                           <div className="text-xs text-gray-400">{(k.kategori ?? "").replace(/_/g, " ")}{k.vendor ? ` · ${k.vendor}` : ""}</div>
+                          <Pencatat k={k} />
                         </td>
                         <td className="px-4 py-2.5 text-right font-semibold text-green-600">
                           {isPemasukan ? formatRupiah(k.jumlah) : ""}
@@ -462,7 +481,7 @@ export default function LaporanKasClient({ data }: { data: KasData }) {
                     {rows.map((k) => (
                       <tr key={k.id} className="hover:bg-neutral-50">
                         <td className="px-4 py-2.5 text-xs text-gray-400 whitespace-nowrap">{formatDate(k.createdAt)}</td>
-                        <td className="px-4 py-2.5 font-medium">{k.keterangan}</td>
+                        <td className="px-4 py-2.5 font-medium">{k.keterangan}<Pencatat k={k} /></td>
                         {color === "red" && <td className="px-4 py-2.5 text-gray-500 text-xs">{k.satuan ?? "-"}</td>}
                         {color === "red" && <td className="px-4 py-2.5 text-right">{k.qty ?? "-"}</td>}
                         {color === "red" && <td className="px-4 py-2.5 text-right">{k.hargaSatuan != null ? formatRupiah(k.hargaSatuan) : "-"}</td>}

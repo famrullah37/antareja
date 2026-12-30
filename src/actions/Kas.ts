@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { imageUploader, validateUploadFile } from "./fileUploader";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
-import { catatLog } from "@/lib/activityLog";
+import { catatLog, pencatatKas } from "@/lib/activityLog";
 
 async function requireAdmin() {
   const session = await getServerSession();
@@ -44,10 +44,11 @@ export async function addKasTransaksi(data: FormData) {
   }
 
   try {
+    const pencatat = await pencatatKas();
     await prisma.kasTransaksi.create({
-      data: { tipe, keterangan, vendor, satuan, qty, hargaSatuan, jumlah, kategori, nota: notaUrl, sumber: "MANUAL", ...(tanggal && { createdAt: tanggal }) },
+      data: { ...pencatat, tipe, keterangan, vendor, satuan, qty, hargaSatuan, jumlah, kategori, nota: notaUrl, sumber: "MANUAL", ...(tanggal && { createdAt: tanggal }) },
     });
-    // createdAt berisi tanggal pilihan pengguna; waktu input & pembuatnya ada di log ini.
+    // createdAt = tanggal pilihan pengguna; waktu input sebenarnya di dicatatAt.
     await catatLog(
       "TAMBAH_KAS",
       `${tipe} Rp${jumlah.toLocaleString("id-ID")} — ${keterangan} [${kategori}]${tanggalRaw ? ` · tanggal transaksi ${tanggalRaw}` : ""}`
