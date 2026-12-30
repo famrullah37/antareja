@@ -107,10 +107,11 @@ export default function PengaturanForm({ konfig }: { konfig: Konfig }) {
       <div className="bg-white border border-neutral-200 rounded-xl p-6 flex flex-col gap-4">
         <h2 className="font-semibold text-lg">Penutupan Pendaftaran</h2>
         <p className="text-sm text-gray-500">
-          Tanggal ini yang ditampilkan sebagai countdown &quot;Penutupan Pendaftaran&quot; di
+          Setelah tanggal ini, akun baru dan pendaftaran tim <strong>ditolak otomatis</strong>. Login tetap
+          dibuka. Tanggal ini juga tampil sebagai countdown &quot;Penutupan Pendaftaran&quot; di
           Hero halaman utama — <strong>berbeda</strong> dari &quot;Target Waktu&quot; di atas
-          (itu untuk gerbang peluncuran situs/Coming Soon). Kosongkan kalau belum
-          mau menampilkan countdown pendaftaran.
+          (itu untuk gerbang peluncuran situs/Coming Soon). Kosongkan kalau
+          pendaftaran belum mau dibatasi tanggal.
         </p>
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium">Tutup Pendaftaran (opsional)</label>

@@ -1,3 +1,7 @@
+// Batas tiket per pesanan online, supaya satu pesanan tidak menghabiskan stok.
+// Tidak berlaku untuk tiket wajib tim (jumlahnya ditetapkan admin) & POS loket.
+export const MAKS_TIKET_PER_PESANAN = 20;
+
 // Nominal yang benar-benar dibayar untuk satu transaksi tiket:
 // harga tiket × jumlah + harga bundling (snapshot) × jumlah paket + kode unik.
 // Tiket offline tidak punya kodeUnik, jadi otomatis 0.

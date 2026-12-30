@@ -8,6 +8,8 @@ import prisma from "@/lib/prisma";
 import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 import { biayaPendaftaran } from "./pembayaran";
 import { notifPembayaranMasuk } from "@/lib/emailPembayaran";
+import { getKonfigUmum } from "@/queries/konfigUmum.query";
+import { jenjangDibuka, pendaftaranDitutup, PESAN_PENDAFTARAN_TUTUP } from "@/lib/pendaftaran";
 import { cariVoucherSekolah, cekVoucher, hitungPotongan } from "@/lib/voucher";
 
 const VALID_JENJANG: Jenjang[] = ["SD", "SMP", "SMA", "PURNA"];
@@ -47,6 +49,9 @@ export async function reserveKodePendaftaran(
   const dibatasi = await batasiAksi("kode", 120, 10 * 60 * 1000);
   if (dibatasi) return { success: false, message: dibatasi };
   if (!VALID_JENJANG.includes(jenjang)) return { success: false, message: "Jenjang tidak valid" };
+  const konfig = await getKonfigUmum();
+  if (pendaftaranDitutup(konfig)) return { success: false, message: PESAN_PENDAFTARAN_TUTUP };
+  if (!jenjangDibuka(konfig, jenjang)) return { success: false, message: `Pendaftaran jenjang ${jenjang} tidak dibuka` };
 
   const kuota = await getKuotaJenjang(prisma, jenjang);
   if (kuota !== null) {
@@ -115,6 +120,9 @@ export default async function submitFormRegistrasi(data: FormData) {
   if (!nama_tim || !official || !asal_sekolah || !no_official || !bank || !nama_rek)
     return { success: false, message: "Mohon lengkapi semua data" };
   if (!VALID_JENJANG.includes(jenjang)) return { success: false, message: "Jenjang tidak valid" };
+  const konfig = await getKonfigUmum();
+  if (pendaftaranDitutup(konfig)) return { success: false, message: PESAN_PENDAFTARAN_TUTUP };
+  if (!jenjangDibuka(konfig, jenjang)) return { success: false, message: `Pendaftaran jenjang ${jenjang} tidak dibuka` };
   if ([nama_tim, official, asal_sekolah, no_official, bank, nama_rek].some((v) => v.length > 100))
     return { success: false, message: "Isian terlalu panjang (maksimal 100 karakter)" };
   if (pakaiAwalanEnkripsi(nama_tim, official, asal_sekolah, no_official, bank, nama_rek))

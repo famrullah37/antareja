@@ -9,7 +9,7 @@ import QRCode from "qrcode";
 import { buildDynamicQrisImage, decodeQrisFromImage } from "@/lib/qris";
 import { catatLog } from "@/lib/activityLog";
 import { catatPerubahanRekening } from "@/lib/rekeningLog";
-import { awalanDariKodePendek, kodeTiketPendek, labelBundling, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
+import { awalanDariKodePendek, kodeTiketPendek, labelBundling, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
 
 // Pengaturan tiket (master, harga, bundling): ADMIN & BENDAHARA.
 // Rekening & gambar QRIS hanya boleh diganti ADMIN — dicek di saveKonfigTiket.
@@ -373,6 +373,8 @@ export async function beliTiket(data: FormData) {
   if (!tiketCek) return { success: false, message: "Tiket tidak ditemukan" };
   if (tiketCek.khususOts)
     return { success: false, message: "Tiket OTS hanya dijual di loket pada hari acara" };
+  if (!tiketCek.khususTim && jumlah > MAKS_TIKET_PER_PESANAN)
+    return { success: false, message: `Maksimal ${MAKS_TIKET_PER_PESANAN} tiket per pesanan` };
   // Tiket wajib tim: wajib login dengan akun yang sudah mendaftarkan tim,
   // jumlah ditetapkan admin (jumlahPerTim), dan hanya satu pesanan aktif per tim.
   if (tiketCek.khususTim) {

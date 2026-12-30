@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import MasaBerlakuQris, { type KodeTerbit } from "@/app/components/global/MasaBerlakuQris";
 import { usePeringatanKeluar } from "@/lib/usePeringatanKeluar";
-import { namaTiket } from "@/lib/tiket";
+import { MAKS_TIKET_PER_PESANAN, namaTiket } from "@/lib/tiket";
 
 function formatRupiah(n: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -281,7 +281,7 @@ export default function BeliTiketForm({
                 name="jumlah"
                 type="number"
                 min={1}
-                max={selected.sisa}
+                max={selected.khususTim ? selected.sisa : Math.min(selected.sisa, MAKS_TIKET_PER_PESANAN)}
                 value={jumlah}
                 onChange={(e) => setJumlah(parseInt(e.target.value))}
                 readOnly={selected.khususTim}
@@ -290,9 +290,11 @@ export default function BeliTiketForm({
                   selected.khususTim ? "bg-gray-100 text-gray-600 cursor-not-allowed" : ""
                 }`}
               />
-              {selected.khususTim && (
-                <span className="text-xs text-gray-500">Jumlah tiket wajib per tim ditetapkan panitia.</span>
-              )}
+              <span className="text-xs text-gray-500">
+                {selected.khususTim
+                  ? "Jumlah tiket wajib per tim ditetapkan panitia."
+                  : `Maksimal ${MAKS_TIKET_PER_PESANAN} tiket per pesanan.`}
+              </span>
             </div>
 
             {adaBundling && (

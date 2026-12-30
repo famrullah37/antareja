@@ -7,10 +7,13 @@ import { sendMailTo } from "@/lib/mailer";
 import { createUser, findUserByEmail, normalizeEmail, updateUser } from "@/queries/user.query";
 import { verifyEmailTemplate } from "@/utils/emailTemplate";
 import { revalidatePath } from "next/cache";
+import { getKonfigUmum } from "@/queries/konfigUmum.query";
+import { pendaftaranDitutup, PESAN_PENDAFTARAN_TUTUP } from "@/lib/pendaftaran";
 
 export default async function signUp(data: FormData) {
   const dibatasi = await batasiAksi("daftar", 20, 60 * 60 * 1000);
   if (dibatasi) return { success: false, message: dibatasi };
+  if (pendaftaranDitutup(await getKonfigUmum())) return { success: false, message: PESAN_PENDAFTARAN_TUTUP };
   const email = normalizeEmail((data.get("email") as string) ?? "");
   const nama = data.get("nama") as string;
   const password = data.get("password") as string;
