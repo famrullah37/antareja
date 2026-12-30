@@ -5,10 +5,6 @@ export async function findTikets(where?: Prisma.TiketWhereInput) {
   return prisma.tiket.findMany({ where });
 }
 
-export async function findTiket(where: Prisma.TiketWhereUniqueInput) {
-  return prisma.tiket.findUnique({ where });
-}
-
 export async function createTiket(data: Prisma.TiketCreateInput) {
   return prisma.tiket.create({ data });
 }
@@ -43,31 +39,11 @@ export async function findTransaksiTiket(
   });
 }
 
-export async function createTransaksiTiket(
-  data: Prisma.TransaksiTiketCreateInput
-) {
-  return prisma.transaksiTiket.create({ data });
-}
-
 export async function updateTransaksiTiket(
   where: Prisma.TransaksiTiketWhereUniqueInput,
   data: Prisma.TransaksiTiketUpdateInput
 ) {
   return prisma.transaksiTiket.update({ where, data });
-}
-
-export async function findQRTiket(where: Prisma.QRTiketWhereUniqueInput) {
-  return prisma.qRTiket.findUnique({
-    where,
-    include: { transaksi: { include: { tiket: true } } },
-  });
-}
-
-export async function updateQRTiket(
-  where: Prisma.QRTiketWhereUniqueInput,
-  data: Prisma.QRTiketUpdateInput
-) {
-  return prisma.qRTiket.update({ where, data });
 }
 
 export async function findKonfigTiket() {

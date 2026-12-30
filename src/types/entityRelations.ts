@@ -28,7 +28,3 @@ export type TimPembayaranRingkas = Prisma.TimGetPayload<{
 export type PenilaianWithRelations = Prisma.PenilaianGetPayload<{
   include: { user: { select: { nama: true; email: true } }; tim: true };
 }>;
-
-export type AnggotaWithRelations = Prisma.AnggotaGetPayload<{
-  include: { Tim: true };
-}>;

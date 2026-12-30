@@ -130,34 +130,6 @@ export async function createTiketAdmin(data: FormData) {
   } catch { return { success: false }; }
 }
 
-export async function updateTiketAdmin(data: FormData, id: string) {
-  await requireAdmin();
-  const jenis = data.get("jenis") as string;
-  const harga = parseInt(data.get("harga") as string);
-  const kuota = parseInt(data.get("kuota") as string);
-  if (!Number.isInteger(kuota) || kuota < 0) return { success: false, message: "Kuota tidak valid" };
-  try {
-    // Ubah kuota → sisa ikut bergeser sebesar selisihnya (dulu sisa tidak ikut
-    // berubah, jadi menurunkan kuota tidak membuat tiket habis).
-    const lama = await prisma.$transaction(async (tx) => {
-      const lama = await tx.tiket.findUnique({ where: { id }, select: { jenis: true, harga: true, kuota: true, sisa: true } });
-      if (!lama) throw new Error("TIKET_TIDAK_DITEMUKAN");
-      const sisa = Math.max(0, lama.sisa + (kuota - lama.kuota));
-      await tx.tiket.update({ where: { id }, data: { jenis, harga, kuota, sisa, ...parseBundling(data) } });
-      return lama;
-    });
-    const beda = [
-      lama.jenis !== jenis && `nama: ${lama.jenis} → ${jenis}`,
-      lama.harga !== harga && `harga: Rp${lama.harga} → Rp${harga}`,
-      lama.kuota !== kuota && `kuota: ${lama.kuota} → ${kuota}`,
-    ].filter(Boolean);
-    if (beda.length) await catatLog("UBAH_TIKET", `Tiket ${lama.jenis} — ${beda.join(" · ")}`);
-    revalidatePath("/tiket");
-    revalidatePath("/admin/tiket");
-    return { success: true };
-  } catch { return { success: false }; }
-}
-
 // Tambah stok tiket (mis. saat sudah habis) — kuota & sisa naik bersamaan secara
 // atomik. Hanya penambahan; tidak bisa mengurangi supaya tiket yang sudah
 // terjual/terverifikasi tidak ikut "hilang".

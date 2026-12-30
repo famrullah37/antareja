@@ -11,13 +11,6 @@ export async function findAlbums(where?: Prisma.AlbumWhereInput) {
   });
 }
 
-export async function findAlbum(where: Prisma.AlbumWhereUniqueInput) {
-  return prisma.album.findUnique({
-    where,
-    include: { fotos: true },
-  });
-}
-
 export async function createAlbum(data: Prisma.AlbumCreateInput) {
   return prisma.album.create({ data });
 }
@@ -48,13 +41,6 @@ export async function findFotos(where?: Prisma.FotoWhereInput) {
 
 export async function createFoto(data: Prisma.FotoCreateInput) {
   return prisma.foto.create({ data });
-}
-
-export async function updateFoto(
-  where: Prisma.FotoWhereUniqueInput,
-  data: Prisma.FotoUpdateInput
-) {
-  return prisma.foto.update({ where, data });
 }
 
 export async function deleteFoto(where: Prisma.FotoWhereUniqueInput) {

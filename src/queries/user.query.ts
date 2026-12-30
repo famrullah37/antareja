@@ -64,8 +64,3 @@ export async function updateUser(
   const updatedUser = await prisma.user.update({ where, data });
   return updatedUser;
 }
-
-export async function deleteUser(where: Prisma.UserWhereUniqueInput) {
-  const deletedUser = await prisma.user.delete({ where });
-  return deletedUser;
-}

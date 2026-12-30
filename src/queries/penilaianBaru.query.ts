@@ -25,10 +25,6 @@ export async function upsertNilaiDiskritMaster(
   });
 }
 
-export async function deleteNilaiDiskritMaster(id: string) {
-  return prisma.nilaiDiskritMaster.delete({ where: { id } });
-}
-
 // ─── Sub Kategori Master ──────────────────────────────────────────────────────
 
 export async function findSubKategoriMasters(
@@ -44,13 +40,6 @@ export async function createSubKategoriMaster(
   data: Prisma.SubKategoriMasterCreateInput
 ) {
   return prisma.subKategoriMaster.create({ data });
-}
-
-export async function updateSubKategoriMaster(
-  id: string,
-  data: Prisma.SubKategoriMasterUpdateInput
-) {
-  return prisma.subKategoriMaster.update({ where: { id }, data });
 }
 
 export async function deleteSubKategoriMaster(id: string) {
@@ -74,10 +63,6 @@ export async function upsertJuriKategori(juriId: string, kategori: string) {
     create: { juriId, kategori },
     update: {},
   });
-}
-
-export async function deleteJuriKategori(id: string) {
-  return prisma.juriKategori.delete({ where: { id } });
 }
 
 // ─── PenilaianBaru ────────────────────────────────────────────────────────────
@@ -180,25 +165,6 @@ export async function recalcPenilaianBaru(penilaianId: string) {
   }, OPSI_TX);
 }
 
-// ─── NilaiJuri ────────────────────────────────────────────────────────────────
-
-export async function upsertNilaiJuri(
-  penilaianId: string,
-  juriId: string,
-  subKategoriId: string,
-  nilaiDipilih: number,
-  predikat: string,
-  catatan?: string
-) {
-  return prisma.nilaiJuri.upsert({
-    where: {
-      penilaianId_juriId_subKategoriId: { penilaianId, juriId, subKategoriId },
-    },
-    create: { penilaianId, juriId, subKategoriId, nilaiDipilih, predikat, catatan },
-    update: { nilaiDipilih, predikat, catatan },
-  });
-}
-
 // ─── Pelanggaran Master ───────────────────────────────────────────────────────
 
 export async function findPelanggarans(
@@ -213,13 +179,6 @@ export async function createPelanggaran(
   return prisma.pelanggaran.create({ data });
 }
 
-export async function updatePelanggaran(
-  id: string,
-  data: Prisma.PelanggaranUpdateInput
-) {
-  return prisma.pelanggaran.update({ where: { id }, data });
-}
-
 export async function deletePelanggaran(id: string) {
   return prisma.pelanggaran.delete({ where: { id } });
 }
@@ -231,39 +190,6 @@ export async function findKategoriLombas() {
 }
 
 // ─── PelanggaranTim ───────────────────────────────────────────────────────────
-
-export async function upsertPelanggaranTim(
-  penilaianId: string,
-  pelanggaranId: string,
-  jumlahKejadian: number,
-  poinPerKejadian: number
-) {
-  const totalPengurang = jumlahKejadian * poinPerKejadian;
-  return prisma.pelanggaranTim.upsert({
-    where: {
-      // karena tidak ada @@unique, gunakan findFirst + create/update
-      id: "noop",
-    },
-    create: { penilaianId, pelanggaranId, jumlahKejadian, totalPengurang },
-    update: { jumlahKejadian, totalPengurang },
-  });
-}
-
-export async function createPelanggaranTim(
-  penilaianId: string,
-  pelanggaranId: string,
-  jumlahKejadian: number,
-  poinPerKejadian: number
-) {
-  const totalPengurang = jumlahKejadian * Math.abs(poinPerKejadian);
-  return prisma.pelanggaranTim.create({
-    data: { penilaianId, pelanggaranId, jumlahKejadian, totalPengurang },
-  });
-}
-
-export async function deletePelanggaranTim(id: string) {
-  return prisma.pelanggaranTim.delete({ where: { id } });
-}
 
 // Juri sudah memberi nilai di kategori ini? Dipakai untuk menolak perubahan
 // penugasan: nilainya tetap ikut total tim, tapi tidak lagi terlihat di form &

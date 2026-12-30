@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import {
   createPenilaian,
-  deletePenilaian,
   updatePenilaian,
 } from "@/queries/penilaian.query";
 import { getServerSession } from "@/lib/next-auth";
@@ -76,17 +75,6 @@ export async function updatePenilaianForm(data: FormData, id: string) {
         published: isPublished,
       }
     );
-    revalidatePath("/", "layout");
-    return { success: true };
-  } catch {
-    return { success: false };
-  }
-}
-
-export async function deletePenilaianForm(id: string) {
-  try {
-    await requireAdmin();
-    await deletePenilaian({ id: id });
     revalidatePath("/", "layout");
     return { success: true };
   } catch {

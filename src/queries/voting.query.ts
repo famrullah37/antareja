@@ -94,10 +94,6 @@ export async function findTransaksiVoting(where: Prisma.TransaksiVotingWhereUniq
   });
 }
 
-export async function createTransaksiVoting(data: Prisma.TransaksiVotingCreateInput) {
-  return prisma.transaksiVoting.create({ data });
-}
-
 export async function updateTransaksiVoting(
   where: Prisma.TransaksiVotingWhereUniqueInput,
   data: Prisma.TransaksiVotingUpdateInput

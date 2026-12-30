@@ -55,7 +55,3 @@ export function sesiTerbuka(sesi: { aktif: boolean; waktu: Date; batasPesan: Dat
 export function labelItemsMakanan(items: ItemMakanan[]) {
   return items.map((i) => `${i.nama} × ${i.jumlah}`).join(", ");
 }
-
-export function totalPorsi(items: ItemMakanan[]) {
-  return items.reduce((s, i) => s + i.jumlah, 0);
-}

@@ -10,10 +10,6 @@ export async function findKonfigJuaras(where?: Prisma.KonfigJuaraWhereInput) {
   });
 }
 
-export async function findKonfigJuara(where: Prisma.KonfigJuaraWhereUniqueInput) {
-  return prisma.konfigJuara.findUnique({ where });
-}
-
 export async function createKonfigJuara(data: Prisma.KonfigJuaraCreateInput) {
   return prisma.konfigJuara.create({ data });
 }

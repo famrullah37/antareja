@@ -370,23 +370,6 @@ export async function approvePayment(timId: string, isDP: boolean) {
   }
 }
 
-export async function batalkanKonfirmasi(timId: string) {
-  try {
-    await requireAdmin();
-    // Hanya mencatat log kalau status benar-benar berubah (klik ganda tidak dobel).
-    const berubah = await prisma.tim.updateMany({ where: { id: timId, confirmed: true }, data: { confirmed: false } });
-    if (berubah.count > 0) {
-      const tim = await prisma.tim.findUnique({ where: { id: timId }, select: { nama_tim: true, asal_sekolah: true } });
-      await catatLog("BATAL_KONFIRMASI_PEMBAYARAN_TIM", `Tim ${tim?.nama_tim} — ${tim?.asal_sekolah}`);
-    }
-    revalidatePath("/", "layout");
-    return { success: true };
-  } catch (e) {
-    console.error(e);
-    return { success: false };
-  }
-}
-
 export default async function konfirmasiPembayaran(
   data: FormData,
   idTim: string

@@ -19,10 +19,6 @@ export function H1({ children, className }: Readonly<TextProps>) {
   );
 }
 
-export function LargeP({ children, className }: Readonly<TextProps>) {
-  return <p className={cn("text-lg ", className)}>{children}</p>;
-}
-
 export function P({ children, className }: Readonly<TextProps>) {
   return (
     <p className={cn("text-xs sm:text-base text-neutral-600", className)}>
@@ -33,10 +29,6 @@ export function P({ children, className }: Readonly<TextProps>) {
 
 export function SmallP({ children, className }: Readonly<TextProps>) {
   return <p className={cn("text-[10px] sm:text-sm ", className)}>{children}</p>;
-}
-
-export function Li({ children, className }: Readonly<TextProps>) {
-  return <li className={cn("text-black ", className)}>{children}</li>;
 }
 
 export function H2({ children, className }: Readonly<TextProps>) {

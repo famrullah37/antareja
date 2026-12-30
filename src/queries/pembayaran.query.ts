@@ -37,14 +37,6 @@ export async function findTim(
   return tim;
 }
 
-export async function updatePembayaran(
-  where: Prisma.PembayaranWhereUniqueInput,
-  data: Prisma.PembayaranUncheckedUpdateInput
-) {
-  const updatedPembayaran = prisma.pembayaran.update({ where, data });
-  return updatedPembayaran;
-}
-
 export async function deleteTim(where: Prisma.TimWhereUniqueInput) {
   const deletedTim = await prisma.tim.delete({ where });
   return deletedTim;

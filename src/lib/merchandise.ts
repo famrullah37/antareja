@@ -45,5 +45,3 @@ export function labelItems(items: ItemPesanan[]) {
     .map((i) => `${i.nama}${i.ukuran ? ` (${i.ukuran})` : ""} × ${i.jumlah}`)
     .join(", ");
 }
-
-export const STATUS_PESANAN_MERCH = ["PENDING", "VERIFIED", "REJECTED", "DIAMBIL"] as const;

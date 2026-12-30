@@ -26,8 +26,3 @@ export async function updatePenilaian(
   const updatedPenilaian = prisma.penilaian.update({ where, data });
   return updatedPenilaian;
 }
-
-export async function deletePenilaian(where: Prisma.PenilaianWhereUniqueInput) {
-  const deletedPenilaian = await prisma.penilaian.delete({ where });
-  return deletedPenilaian;
-}
