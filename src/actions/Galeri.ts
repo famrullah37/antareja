@@ -283,7 +283,7 @@ export async function uploadFoto(data: FormData) {
       const buffer = Buffer.from(await file.arrayBuffer());
 
       // Preview publik album berbayar pakai versi watermark ini (lihat
-      // GaleriClient/GaleriSection: isGratis ? pathAsli : pathWatermark) —
+      // GaleriClient: isGratis ? pathAsli : pathWatermark) —
       // kalau gagal dibuat, foto berbayar TIDAK ditayangkan (dulu foto asli
       // ikut tampil tanpa watermark). Foto gratis tetap boleh.
       const watermarkedBuffer = await addWatermark(buffer);

@@ -7,13 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "prettier": "prettier --write .",
     "prisma": "dotenv -e .env.local prisma migrate dev",
     "prisma:generate": "dotenv -e .env.local prisma generate",
     "prisma:deploy": "dotenv -e .env.local prisma migrate deploy",
     "prisma:push": "dotenv -e .env.local prisma db push",
-    "prisma:studio": "dotenv -e .env.local prisma studio",
-    "clean": "rm -rf node_modules build dist .turbo .next .vercel"
+    "prisma:studio": "dotenv -e .env.local prisma studio"
   },
   "dependencies": {
     "@prisma/client": "^5.13.0",
