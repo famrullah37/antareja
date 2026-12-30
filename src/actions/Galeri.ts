@@ -258,8 +258,9 @@ export async function uploadFoto(data: FormData) {
   // Tim dipilih dari daftar tim terdaftar (bukan diketik) supaya foto pasti
   // terhubung ke tim yang benar; tagTim diisi nama tim sebagai teks tampilan.
   // Album yang sudah terhubung ke tim menang: semua fotonya milik tim album.
-  const albumTim = await prisma.album.findUnique({ where: { id: albumId }, select: { timId: true } });
-  const timIdInput = albumTim?.timId || ((data.get("timId") as string) || "").trim();
+  const albumTim = await prisma.album.findUnique({ where: { id: albumId }, select: { timId: true, tipe: true } });
+  if (!albumTim) return { success: false, uploaded: 0, failed: files.length, failedReasons: ["Album tidak ditemukan"] };
+  const timIdInput = albumTim.timId || ((data.get("timId") as string) || "").trim();
   const tim = timIdInput
     ? await prisma.tim.findUnique({ where: { id: timIdInput }, select: { id: true, nama_tim: true } })
     : null;
@@ -267,6 +268,7 @@ export async function uploadFoto(data: FormData) {
   const tagTim = tim?.nama_tim;
   // Tandai foto gratis (hanya berarti di album berbayar).
   const gratis = data.get("gratis") === "on";
+  const dijual = !fotoGratis({ gratis, album: albumTim });
   // Fotografer yang upload otomatis jadi pemilik fotonya (bagi hasil per foto);
   // admin boleh memilih — kosong = ikut fotografer album.
   const fotograferId = user.role === "FOTOGRAFER" ? user.id : (data.get("fotograferId") as string) || null;
@@ -279,20 +281,23 @@ export async function uploadFoto(data: FormData) {
       const fileCheck = await validateUploadFile(file, { maxMB: 15 });
       if (!fileCheck.valid) throw new Error(fileCheck.message);
       const buffer = Buffer.from(await file.arrayBuffer());
-      const uploaded = await imageUploader(buffer);
-      if (!uploaded.data?.url) throw new Error("Upload gagal");
 
       // Preview publik album berbayar pakai versi watermark ini (lihat
       // GaleriClient/GaleriSection: isGratis ? pathAsli : pathWatermark) —
-      // kalau gagal digenerate, fallback ke foto asli daripada gagal total.
+      // kalau gagal dibuat, foto berbayar TIDAK ditayangkan (dulu foto asli
+      // ikut tampil tanpa watermark). Foto gratis tetap boleh.
       const watermarkedBuffer = await addWatermark(buffer);
-      const uploadedWatermark = await imageUploader(watermarkedBuffer);
+      if (!watermarkedBuffer && dijual) throw new Error("Watermark gagal dibuat, foto tidak ditayangkan");
+      const uploaded = await imageUploader(buffer);
+      if (!uploaded.data?.url) throw new Error("Upload gagal");
+      const watermarkUrl = watermarkedBuffer ? (await imageUploader(watermarkedBuffer)).data?.url : undefined;
+      if (!watermarkUrl && dijual) throw new Error("Upload watermark gagal, foto tidak ditayangkan");
 
       await createFoto({
         album: { connect: { id: albumId } },
         pathAsli: uploaded.data.url,
-        pathWatermark: uploadedWatermark.data?.url ?? uploaded.data.url,
-        watermarkVersi: uploadedWatermark.data?.url ? VERSI_WATERMARK : 0,
+        pathWatermark: watermarkUrl ?? uploaded.data.url,
+        watermarkVersi: watermarkUrl ? VERSI_WATERMARK : 0,
         tagTim: tagTim || undefined,
         timId: tim?.id,
         statusPublish: true,
@@ -454,6 +459,9 @@ export async function beliFoto(data: FormData) {
   const metodePembayaran = (data.get("metodePembayaran") as string) || "TRANSFER";
   const kodeUnik = data.get("kodeUnik") as string | null;
 
+  if (metodePembayaran !== "TRANSFER" && metodePembayaran !== "QRIS") {
+    return { success: false, message: "Metode pembayaran hanya QRIS atau Transfer" };
+  }
   // Bukti WAJIB untuk Transfer maupun QRIS (aturan panitia).
   if (!bukti || bukti.size === 0) {
     return { success: false, message: "Bukti pembayaran wajib diunggah — untuk QRIS, screenshot bukti berhasil dari aplikasi pembayaran" };
@@ -608,18 +616,24 @@ export async function verifikasiFoto(transaksiId: string) {
     }
     // Klaim atomik: hanya satu request yang bisa mengubah status ke VERIFIED —
     // cek-lalu-update biasa lolos dua kali bila tombol terkirim ganda (kas dobel).
-    const klaim = await prisma.transaksiFoto.updateMany({
-      where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
-      data: { status: "VERIFIED", persenFotografer: (await getKonfigUmum()).persenFotografer, expiredAt: batasUnduhDari() },
-    });
-    if (klaim.count === 0) return { success: false, message: "Transaksi foto sudah diproses (diverifikasi/ditolak) sebelumnya" };
+    // Status & kas dalam satu transaksi: kas gagal ditulis = status batal berubah.
+    const { persenFotografer } = await getKonfigUmum();
     const t = transaksi as any;
     const kodeInfo = t.kodeUnik ? ` [#${t.kodeUnik}]` : "";
     const pembeliInfo = t.namaPembeli ? ` — ${t.namaPembeli}` : "";
-    await catatLog("VERIFIKASI_FOTO", `Foto${pembeliInfo}${kodeInfo} — Rp${transaksi.harga}`);
-    await prisma.kasTransaksi.create({
-      data: { tipe: "PEMASUKAN", keterangan: `Foto${pembeliInfo}${kodeInfo}`, jumlah: transaksi.harga, kategori: "FOTO", sumber: "FOTO", referensiId: transaksiId },
+    const berhasil = await prisma.$transaction(async (tx) => {
+      const klaim = await tx.transaksiFoto.updateMany({
+        where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
+        data: { status: "VERIFIED", persenFotografer, expiredAt: batasUnduhDari() },
+      });
+      if (klaim.count === 0) return false;
+      await tx.kasTransaksi.create({
+        data: { tipe: "PEMASUKAN", keterangan: `Foto${pembeliInfo}${kodeInfo}`, jumlah: transaksi.harga, kategori: "FOTO", sumber: "FOTO", referensiId: transaksiId },
+      });
+      return true;
     });
+    if (!berhasil) return { success: false, message: "Transaksi foto sudah diproses (diverifikasi/ditolak) sebelumnya" };
+    await catatLog("VERIFIKASI_FOTO", `Foto${pembeliInfo}${kodeInfo} — Rp${transaksi.harga}`);
     const kirim = await kirimEmailFotoSiap(transaksiId);
     revalidatePath("/admin/galeri");
     revalidatePath("/admin/galeri/transaksi");
@@ -648,7 +662,7 @@ async function kirimEmailFotoSiap(transaksiId: string): Promise<{ ok: boolean; a
     const baseUrl = (process.env.NEXTAUTH_URL || siteConfig.url).replace(/\/$/, "");
     const downloadPageUrl = `${baseUrl}/galeri/download/${transaksiId}`;
     const fotoLinks = fotos.map((f, i) =>
-      `<li style="margin-bottom:8px"><a href="${toDownloadUrl(f.pathAsli, f.tagTim ?? `Foto-${i + 1}`)}" download style="background:#F70048;color:#fff;padding:6px 14px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:13px;display:inline-block">⬇ Unduh Foto ${i + 1}${f.tagTim ? ` — ${f.tagTim}` : ""}</a></li>`
+      `<li style="margin-bottom:8px"><a href="${escapeHtml(toDownloadUrl(f.pathAsli, f.tagTim ?? `Foto-${i + 1}`))}" download style="background:#F70048;color:#fff;padding:6px 14px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:13px;display:inline-block">⬇ Unduh Foto ${i + 1}${f.tagTim ? ` — ${escapeHtml(f.tagTim)}` : ""}</a></li>`
     ).join("");
     const kuitansi = await buatKuitansiFoto(transaksiId).catch((e) => {
       console.error("Gagal membuat kuitansi foto:", e);
@@ -755,8 +769,7 @@ export async function buatWatermarkFotoLama() {
     try {
       const asli = await unduhFoto(f.pathAsli);
       const wm = await addWatermark(asli);
-      // addWatermark mengembalikan buffer asli kalau gagal — jangan dianggap berhasil.
-      if (wm === asli) throw new Error("watermark gagal dibuat");
+      if (!wm) throw new Error("watermark gagal dibuat");
       const up = await imageUploader(wm);
       if (!up.data?.url) throw new Error(up.message || "upload gagal");
       await prisma.foto.update({ where: { id: f.id }, data: { pathWatermark: up.data.url, watermarkVersi: VERSI_WATERMARK } });

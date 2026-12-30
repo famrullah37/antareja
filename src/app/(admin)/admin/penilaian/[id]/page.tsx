@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findPenilaian } from "@/queries/penilaian.query";
 import { resolvePenilaianId } from "@/queries/slug.query";
 import { makeSlug, isUuid } from "@/lib/timSlug";
@@ -6,6 +7,7 @@ import { findTims } from "@/queries/tim.query";
 import PenilaianForm from "./components/Form";
 
 export default async function UserEdit({ params }: { params: { id: string } }) {
+  await wajibAksesHalaman("/admin/penilaian/[id]");
   if (params.id === "new") {
     const trygetTims = await findTims({ penilaian: null });
     return <PenilaianForm tims={trygetTims} />;

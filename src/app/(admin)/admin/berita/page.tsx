@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findBeritas } from "@/queries/berita.query";
 import { H1 } from "@/app/components/global/Text";
 import { PrimaryLinkButton } from "@/app/components/global/LinkButton";
 import BeritaTable from "./components/BeritaTable";
 
 export default async function BeritaPage() {
+  await wajibAksesHalaman("/admin/berita");
   const beritas = await findBeritas();
 
   return (

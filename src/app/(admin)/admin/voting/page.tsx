@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findKonfigVoting, findTimsForVoting, findTransaksiVotings, type KategoriVoting } from "@/queries/voting.query";
 import { findKonfigTiket } from "@/queries/tiket.query";
 import { H1 } from "@/app/components/global/Text";
@@ -8,6 +9,7 @@ import CocokkanNominalVoting from "./components/CocokkanNominalVoting";
 import ExportVotingButton from "./components/ExportVotingButton";
 
 export default async function AdminVotingPage() {
+  await wajibAksesHalaman("/admin/voting");
   const [konfig, transaksis, tims, konfigTiket] = await Promise.all([
     findKonfigVoting(),
     findTransaksiVotings(),

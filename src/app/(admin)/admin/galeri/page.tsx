@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findAlbums, findTransaksiFotos } from "@/queries/galeri.query";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "@/lib/next-auth";
@@ -10,6 +11,7 @@ import TransaksiFotoTable from "./components/TransaksiFotoTable";
 import WatermarkFotoLama from "./components/WatermarkFotoLama";
 
 export default async function AdminGaleriPage() {
+  await wajibAksesHalaman("/admin/galeri");
   const session = await getServerSession();
   const isAdmin = session?.user?.role === "ADMIN";
   const [albums, transaksis, tanpaWatermark, fotografers, tims, gratisPerAlbum] = await Promise.all([

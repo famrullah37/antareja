@@ -1,4 +1,4 @@
-import { validateHash } from "@/lib/hash";
+import { sidikPassword, validateHash } from "@/lib/hash";
 import { findUser, findUserByEmail } from "@/queries/user.query"; // prisma query user
 import { catatLogLogin } from "@/lib/activityLog";
 import { batasiAksi, catatLoginGagal, loginDiblokir, resetLoginGagal } from "@/lib/rateLimit";
@@ -32,6 +32,7 @@ declare module "next-auth/jwt" {
     role: Role;
     nama: string;
     email: string;
+    sidikPw?: string;
   }
 }
 
@@ -88,6 +89,7 @@ export const authOptions: AuthOptions = {
             role: user.role,
             nama: user.nama,
             email: user.email,
+            sidikPw: sidikPassword(user.password),
           };
       },
     }),
@@ -111,6 +113,7 @@ export const authOptions: AuthOptions = {
         token.role = (user as any).role;
         token.nama = (user as any).nama;
         token.email = user.email!;
+        token.sidikPw = (user as any).sidikPw;
         return token;
       }
       // Role disimpan di JWT (berlaku 30 hari), jadi kalau admin mengubah role
@@ -126,6 +129,11 @@ export const authOptions: AuthOptions = {
         // User sudah dihapus: cabut role-nya supaya token lama (mis. milik
         // admin yang dihapus) tidak bisa dipakai lagi untuk aksi admin.
         if (!fresh) return {} as typeof token;
+        // Password sudah diganti/direset sejak sesi ini dibuat: cabut sesinya, supaya
+        // pemegang cookie lama ikut keluar. Token sebelum fitur ini belum punya sidik.
+        const sidik = sidikPassword(fresh.password);
+        if (token.sidikPw && token.sidikPw !== sidik) return {} as typeof token;
+        token.sidikPw = sidik;
         token.role = fresh.role;
       }
       return token;

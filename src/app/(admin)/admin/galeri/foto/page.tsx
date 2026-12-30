@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
@@ -11,6 +12,7 @@ import FotoUploadClient from "./FotoUploadClient";
 // foto dengan fotograferId = dia, atau foto tanpa fotografer di album miliknya
 // (aturan pemilik yang sama dengan bagi hasil).
 export default async function FotoUploadPage({ searchParams }: { searchParams: { album?: string } }) {
+  await wajibAksesHalaman("/admin/galeri/foto");
   const session = await getServerSession();
   const role = session?.user?.role;
   const isAdmin = role === "ADMIN";

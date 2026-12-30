@@ -12,7 +12,8 @@ const MAKS_PREVIEW = 1600;
 // Watermark preview galeri foto berbayar: teks "ANTAREJA" diagonal berulang
 // (tebal, rapat) + pita gelap di tengah — foto tetap bisa dinilai pembeli
 // tapi tidak layak dipakai tanpa membeli versi asli.
-export async function addWatermark(buffer: Buffer): Promise<Buffer> {
+// null = gagal dibuat; pemanggil tidak boleh menayangkan foto berbayar aslinya.
+export async function addWatermark(buffer: Buffer): Promise<Buffer | null> {
   try {
     // Putar sesuai EXIF & kecilkan dulu, baru ukur — overlay harus pas ukuran akhir.
     const dasar = await sharp(buffer)
@@ -83,7 +84,7 @@ export async function addWatermark(buffer: Buffer): Promise<Buffer> {
       .jpeg({ quality: 80 })
       .toBuffer();
   } catch (e) {
-    console.error("Gagal menambah watermark, pakai foto asli sebagai fallback:", e);
-    return buffer;
+    console.error("Gagal menambah watermark:", e);
+    return null;
   }
 }

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { findSesiUjiCobaAdmin, findTimBolehUjiCoba } from "@/queries/ujiCoba.query";
@@ -7,6 +8,7 @@ import PengaturanUjiCoba from "./components/PengaturanUjiCoba";
 import JadwalUjiCoba from "./components/JadwalUjiCoba";
 
 export default async function UjiCobaPage() {
+  await wajibAksesHalaman("/admin/uji-coba");
   const [sesi, timBoleh, konfig] = await Promise.all([
     findSesiUjiCobaAdmin(),
     findTimBolehUjiCoba(),

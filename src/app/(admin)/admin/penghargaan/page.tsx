@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findKonfigJuaras } from "@/queries/penghargaan.query";
 import { hitungRankingJuara } from "@/lib/juaraPerJenjang";
 import { findKategoriLombas, findPenilaianBarus } from "@/queries/penilaianBaru.query";
@@ -12,6 +13,7 @@ import { hitungKelengkapanNilai, ringkasKosong } from "@/lib/kelengkapanNilai";
 import { KATEGORI_PENENTU_SERI } from "@/lib/rankingNilai";
 
 export default async function PenghargaanPage() {
+  await wajibAksesHalaman("/admin/penghargaan");
   const [konfigs, kategoriLombas, penilaians, kelengkapan] = await Promise.all([
     findKonfigJuaras(),
     findKategoriLombas(),

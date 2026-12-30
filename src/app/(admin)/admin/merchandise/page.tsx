@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { findKonfigMerch, findMerchandises, findPesananMerchs } from "@/queries/merchandise.query";
 import { hitungModalMerch, type ItemPesanan } from "@/lib/merchandise";
@@ -13,6 +14,7 @@ import { kedaluwarsakanPesananReady } from "@/lib/merchReady";
 const LUNAS = ["VERIFIED", "DIAMBIL", "DIKIRIM"];
 
 export default async function AdminMerchandisePage() {
+  await wajibAksesHalaman("/admin/merchandise");
   // Pesanan ready stock yang lewat batas bayar → batal & stok kembali.
   await kedaluwarsakanPesananReady();
   const [produk, konfig, pesanan] = await Promise.all([

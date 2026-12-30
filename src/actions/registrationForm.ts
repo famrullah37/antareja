@@ -115,6 +115,8 @@ export default async function submitFormRegistrasi(data: FormData) {
   if (!nama_tim || !official || !asal_sekolah || !no_official || !bank || !nama_rek)
     return { success: false, message: "Mohon lengkapi semua data" };
   if (!VALID_JENJANG.includes(jenjang)) return { success: false, message: "Jenjang tidak valid" };
+  if ([nama_tim, official, asal_sekolah, no_official, bank, nama_rek].some((v) => v.length > 100))
+    return { success: false, message: "Isian terlalu panjang (maksimal 100 karakter)" };
   if (pakaiAwalanEnkripsi(nama_tim, official, asal_sekolah, no_official, bank, nama_rek))
     return { success: false, message: "Data pendaftaran mengandung teks yang tidak diizinkan" };
   if (!VALID_TIPE.includes(tipe_tim)) return { success: false, message: "Jumlah pasukan tidak valid" };

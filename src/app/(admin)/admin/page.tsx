@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import prisma from "@/lib/prisma";
 import { FaPeopleLine, FaPerson } from "react-icons/fa6";
 import { H1, H4, P } from "@/app/components/global/Text";
@@ -12,6 +13,7 @@ async function getCounts() {
 }
 
 export default async function Admin() {
+  await wajibAksesHalaman("/admin");
   const { usersCount, timsCount, anggotasCount } = await getCounts();
 
   return (

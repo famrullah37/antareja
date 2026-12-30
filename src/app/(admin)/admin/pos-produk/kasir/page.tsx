@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { findProdukPOS, findTransaksiPOS } from "@/queries/posProduk.query";
 import { findKonfigTiket } from "@/queries/tiket.query";
@@ -7,6 +8,7 @@ import { nomorStrukPOS, tanpaHargaBeli, type ItemPOS } from "@/lib/posProduk";
 import KasirPOS from "../components/KasirPOS";
 
 export default async function KasirPOSPage() {
+  await wajibAksesHalaman("/admin/pos-produk/kasir");
   const [produk, konfig, transaksi] = await Promise.all([
     findProdukPOS({ hanyaAktif: true }),
     findKonfigTiket(), // QRIS sama dengan tiket/merchandise

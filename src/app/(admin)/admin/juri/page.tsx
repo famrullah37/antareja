@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findJurisWithKategori } from "@/queries/juri.query";
 import { PrimaryLinkButton } from "@/app/components/global/LinkButton";
 import { H1 } from "@/app/components/global/Text";
 import JuriTable from "./components/Table";
 
 export default async function JuriPage() {
+  await wajibAksesHalaman("/admin/juri");
   const juris = await findJurisWithKategori();
 
   return (

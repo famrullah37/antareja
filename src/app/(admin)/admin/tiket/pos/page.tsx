@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTikets, findKonfigTiket, findTransaksiTikets } from "@/queries/tiket.query";
 import { H1 } from "@/app/components/global/Text";
 import JualOfflineForm from "../components/JualOfflineForm";
@@ -7,6 +8,7 @@ import RekapPOSTiketHariIni from "../components/RekapPOSTiketHariIni";
 import { awalHariWib } from "../../pos-produk/waktu";
 
 export default async function POSPage() {
+  await wajibAksesHalaman("/admin/tiket/pos");
   const [tikets, konfig, online, posHariIni] = await Promise.all([
     findTikets(),
     findKonfigTiket(),

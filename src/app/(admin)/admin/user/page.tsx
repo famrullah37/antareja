@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findUsers } from "@/queries/user.query";
 import { H1 } from "@/app/components/global/Text";
 import UserTable from "./components/Table";
 import AddStaffSection from "./components/AddStaffSection";
 
 export default async function Users() {
+  await wajibAksesHalaman("/admin/user");
   const users = await findUsers();
 
   return (

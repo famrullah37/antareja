@@ -79,7 +79,9 @@ export default function AddStaffSection() {
             name="password"
             type="password"
             required
-            placeholder="Password awal"
+            minLength={12}
+            maxLength={72}
+            placeholder="Password awal (min. 12 karakter)"
             className="border border-neutral-300 rounded-lg px-3 py-2 text-sm"
           />
         </div>

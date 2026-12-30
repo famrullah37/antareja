@@ -1,10 +1,12 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import prisma from "@/lib/prisma";
 import { H1 } from "@/app/components/global/Text";
 import KuitansiManualClient from "./components/KuitansiManualClient";
 
 export default async function KuitansiPage() {
+  await wajibAksesHalaman("/admin/kuitansi");
   const rows = await prisma.kuitansiManual.findMany({ orderBy: { createdAt: "desc" } });
   const kuitansi = rows.map((k) => ({
     id: k.id,

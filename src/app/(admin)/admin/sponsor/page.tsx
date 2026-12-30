@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findSponsors } from "@/queries/sponsor.query";
 import { H1 } from "@/app/components/global/Text";
 import SponsorForm from "./components/SponsorForm";
 import SponsorTable from "./components/SponsorTable";
 
 export default async function SponsorPage() {
+  await wajibAksesHalaman("/admin/sponsor");
   const sponsors = await findSponsors();
 
   return (

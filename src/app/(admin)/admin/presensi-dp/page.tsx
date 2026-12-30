@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { findTimPresensiDP } from "@/queries/presensiDp.query";
 import { kondisiTim, ringkasPresensi } from "@/lib/presensiDp";
@@ -8,6 +9,7 @@ import DaftarPresensi from "./components/DaftarPresensi";
 import { labelGugur } from "@/lib/gugurTim";
 
 export default async function PresensiDPPage() {
+  await wajibAksesHalaman("/admin/presensi-dp");
   const tims = await findTimPresensiDP();
   const baris = tims.map((t) => {
     const ringkas = ringkasPresensi(t.tipe_tim, new Map(t.anggotas.map((a) => [a.posisi, a.status])));

@@ -153,8 +153,8 @@ function ProsesPenarikan({ p }: { p: Penarikan }) {
       <input type="hidden" name="aksi" value={mode} />
       {mode === "DIBAYAR" && (
         <label className="text-xs text-gray-500 flex flex-col gap-1">
-          Bukti transfer (opsional)
-          <input name="bukti" type="file" accept="image/*,application/pdf" className="text-xs" />
+          Bukti transfer (wajib)
+          <input name="bukti" type="file" required accept="image/*,application/pdf" className="text-xs" />
         </label>
       )}
       <input

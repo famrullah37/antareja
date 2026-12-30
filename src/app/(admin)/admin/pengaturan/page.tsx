@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { getKonfigUmum, type TimelineItem } from "@/queries/konfigUmum.query";
 import PengaturanForm from "./components/PengaturanForm";
@@ -7,6 +8,7 @@ import PopupInfoForm from "./components/PopupInfoForm";
 import type { DokumenPeserta } from "@/lib/dokumenPeserta";
 
 export default async function PengaturanPage() {
+  await wajibAksesHalaman("/admin/pengaturan");
   const konfig = await getKonfigUmum();
 
   return (

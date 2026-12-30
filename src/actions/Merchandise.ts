@@ -39,6 +39,7 @@ function revalidateMerch() {
 
 const MAKS_FOTO = 6;
 const MAKS_JUMLAH_PER_ITEM = 50;
+const MAKS_BARIS_KERANJANG = 50;
 
 async function uploadFotos(files: File[]) {
   const urls: string[] = [];
@@ -357,6 +358,8 @@ export async function pesanMerchandise(data: FormData) {
   } catch {
     return { success: false, message: "Data pesanan tidak valid" };
   }
+  if (Array.isArray(keranjang) && keranjang.length > MAKS_BARIS_KERANJANG)
+    return { success: false, message: "Terlalu banyak barang dalam satu pesanan" };
   if (!Array.isArray(keranjang) || keranjang.length === 0)
     return { success: false, message: "Pilih minimal 1 produk" };
 
@@ -600,6 +603,8 @@ export async function pesanMerchReady(data: FormData) {
   } catch {
     return { success: false, message: "Data pesanan tidak valid" };
   }
+  if (Array.isArray(keranjang) && keranjang.length > MAKS_BARIS_KERANJANG)
+    return { success: false, message: "Terlalu banyak barang dalam satu pesanan" };
   if (!Array.isArray(keranjang) || keranjang.length === 0) return { success: false, message: "Pilih minimal 1 produk" };
 
   const konfig = await findKonfigMerch();
@@ -628,6 +633,9 @@ export async function pesanMerchReady(data: FormData) {
     else gabung.set(key, { merchId: p.id, nama: p.nama, ukuran, harga: p.harga, hargaBeli: p.hargaBeli, jumlah });
   }
   const items = Array.from(gabung.values());
+  // Dicek lagi setelah baris yang sama digabung, supaya batas tidak bisa dipecah-pecah.
+  const lebih = items.find((i) => i.jumlah > MAKS_JUMLAH_PER_ITEM);
+  if (lebih) return { success: false, message: `Maksimal ${MAKS_JUMLAH_PER_ITEM} untuk ${lebih.nama}` };
   const subtotal = items.reduce((s, i) => s + i.harga * i.jumlah, 0);
   const aksesToken = buatAksesToken();
 

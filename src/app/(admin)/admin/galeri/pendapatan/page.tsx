@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/next-auth";
@@ -9,6 +10,7 @@ import PendapatanClient from "./PendapatanClient";
 
 // Pendapatan bagi hasil foto milik fotografer yang login + pengajuan penarikan.
 export default async function PendapatanFotograferPage() {
+  await wajibAksesHalaman("/admin/galeri/pendapatan");
   const session = await getServerSession();
   const user = session?.user;
   if (user?.role !== "FOTOGRAFER") redirect("/admin/galeri");

@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTims } from "@/queries/tim.query";
 import { findJuris, findOrLinkJuriByUser } from "@/queries/juri.query";
 import { findJuriKategoris, findKategoriLombas } from "@/queries/penilaianBaru.query";
@@ -18,6 +19,7 @@ export default async function InputNilaiIndexPage({
 }: {
   searchParams?: { jenjang?: string; sekolah?: string; juri?: string; juriId?: string; kategori?: string; status?: string };
 }) {
+  await wajibAksesHalaman("/admin/penilaian-baru/input");
   const session = await getServerSession();
   // Juri tidak boleh melihat/mencari nama sekolah — penilaian netral berdasarkan no. urut.
   const isJuri = session?.user?.role === "JURI";

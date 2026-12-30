@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findAnggotas } from "@/queries/anggota.query";
 import { findTim, findTimByParam } from "@/queries/tim.query";
 import { notFound, redirect } from "next/navigation";
@@ -9,6 +10,7 @@ import prisma from "@/lib/prisma";
 import StatusGugurTim from "../../components/StatusGugurTim";
 
 export default async function TimEdit({ params }: { params: { id: string } }) {
+  await wajibAksesHalaman("/admin/tim/[id]");
   const tim = await findTimByParam(params.id);
   if (!tim) return notFound();
 

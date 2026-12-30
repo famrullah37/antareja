@@ -113,6 +113,14 @@ export async function saveKonfigVoting(data: FormData) {
     };
     const lama = await findKonfigVoting();
     await upsertKonfigVoting(update);
+    const waktu = (d: Date | null | undefined) => d?.toISOString() ?? "-";
+    const beda = [
+      lama?.nominalVote !== nominalVote && `harga: Rp${lama?.nominalVote ?? "-"} → Rp${nominalVote}`,
+      lama?.aktif !== aktif && (aktif ? "dibuka" : "ditutup"),
+      waktu(lama?.mulaiPada) !== waktu(mulaiPada) && `mulai: ${waktu(lama?.mulaiPada)} → ${waktu(mulaiPada)}`,
+      waktu(lama?.tutupPada) !== waktu(tutupPada) && `tutup: ${waktu(lama?.tutupPada)} → ${waktu(tutupPada)}`,
+    ].filter(Boolean);
+    if (beda.length) await catatLog("UBAH_KONFIG_VOTING", beda.join(" · "));
     await catatPerubahanRekening("Rekening voting", "/admin/voting", lama, { bankNama, bankNoRek, bankAtasNama });
     revalidatePath("/admin/voting");
     revalidatePath("/vote");
@@ -472,6 +480,7 @@ export async function exportDataVoting(jenjang?: string) {
       ? Object.fromEntries(Object.entries(tallyAll).filter(([id]) => timIds.has(id)))
       : tallyAll;
     const tanggal = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+    await catatLog("EKSPOR_VOTING", `Rekap voting ${filterJenjang ?? "semua jenjang"} (${transaksis.length} transaksi)`);
     return {
       success: true,
       base64: buildVotingWorkbook(tims, transaksis, getKategoriList(konfig), tallyMap, dantonMap),

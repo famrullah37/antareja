@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findAnggota } from "@/queries/anggota.query";
 import { findTimByParam } from "@/queries/tim.query";
 import { Anggota, Posisi } from "@prisma/client";
@@ -8,6 +9,7 @@ import DisplayAnggota from "./components/Form";
 export default async function EditAnggota({
   params,
 }: Readonly<{ params: { posisi: string; id: string } }>) {
+  await wajibAksesHalaman("/admin/tim/[id]/[posisi]");
   const tim = await findTimByParam(params.id);
   if (!tim) return notFound();
 

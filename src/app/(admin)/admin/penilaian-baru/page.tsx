@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import {
   findNilaiDiskritMasters,
   findPelanggarans,
@@ -20,6 +21,7 @@ import { labelGugur } from "@/lib/gugurTim";
 import prisma from "@/lib/prisma";
 
 export default async function PenilaianBaruPage() {
+  await wajibAksesHalaman("/admin/penilaian-baru");
   const [nilaiMasters, subKategoris, pelanggarans, juris, juriKategoris, kategoriLombas, penilaians, kelengkapan, timGugur] =
     await Promise.all([
       findNilaiDiskritMasters(),

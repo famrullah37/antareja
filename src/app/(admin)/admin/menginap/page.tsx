@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { findPengajuanMenginapAdmin } from "@/queries/menginap.query";
@@ -7,6 +8,7 @@ import PengaturanMenginap from "./components/PengaturanMenginap";
 import DaftarMenginap from "./components/DaftarMenginap";
 
 export default async function MenginapPage() {
+  await wajibAksesHalaman("/admin/menginap");
   const [pengajuan, konfig] = await Promise.all([findPengajuanMenginapAdmin(), getKonfigUmum()]);
 
   // Rekap hanya dari yang disetujui — itu yang benar-benar perlu disiapkan tempatnya.

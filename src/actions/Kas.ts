@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { imageUploader, validateUploadFile } from "./fileUploader";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
+import { catatLog } from "@/lib/activityLog";
 
 async function requireAdmin() {
   const session = await getServerSession();
@@ -25,7 +26,8 @@ export async function addKasTransaksi(data: FormData) {
     hargaSatuan !== undefined && qty !== undefined
       ? hargaSatuan * qty
       : parseInt(data.get("jumlah") as string);
-  if (Number.isNaN(jumlah)) return { success: false, message: "Jumlah tidak valid" };
+  if (tipe !== "PEMASUKAN" && tipe !== "PENGELUARAN") return { success: false, message: "Tipe transaksi tidak valid" };
+  if (!Number.isInteger(jumlah) || jumlah <= 0) return { success: false, message: "Jumlah harus lebih dari 0" };
   const tanggalRaw = data.get("tanggal") as string;
   const tanggal = tanggalRaw ? new Date(`${tanggalRaw}T12:00:00`) : undefined;
   const kategori = (data.get("kategori") as string) || "LAINNYA";
@@ -45,6 +47,11 @@ export async function addKasTransaksi(data: FormData) {
     await prisma.kasTransaksi.create({
       data: { tipe, keterangan, vendor, satuan, qty, hargaSatuan, jumlah, kategori, nota: notaUrl, sumber: "MANUAL", ...(tanggal && { createdAt: tanggal }) },
     });
+    // createdAt berisi tanggal pilihan pengguna; waktu input & pembuatnya ada di log ini.
+    await catatLog(
+      "TAMBAH_KAS",
+      `${tipe} Rp${jumlah.toLocaleString("id-ID")} — ${keterangan} [${kategori}]${tanggalRaw ? ` · tanggal transaksi ${tanggalRaw}` : ""}`
+    );
     revalidatePath("/admin/kas");
     return { success: true };
   } catch {

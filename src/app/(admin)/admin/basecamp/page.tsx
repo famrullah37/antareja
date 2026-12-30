@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { findRuanganAdmin, findTimPenempatan } from "@/queries/ruangan.query";
 import KelolaRuangan from "./components/KelolaRuangan";
 import DaftarBasecamp from "./components/DaftarBasecamp";
 
 export default async function BasecampPage() {
+  await wajibAksesHalaman("/admin/basecamp");
   const [ruangan, tims] = await Promise.all([findRuanganAdmin(), findTimPenempatan()]);
   const sudah = tims.filter((t) => t.ruanganId).length;
   const kapasitas = ruangan.reduce((s, r) => s + r.kapasitas, 0);

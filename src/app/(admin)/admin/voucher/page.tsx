@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import prisma from "@/lib/prisma";
 import { H1 } from "@/app/components/global/Text";
 import VoucherClient from "./components/VoucherClient";
@@ -8,6 +9,7 @@ import { findKategoriLombas } from "@/queries/penilaianBaru.query";
 import { hitungRankingJuara } from "@/lib/juaraPerJenjang";
 
 export default async function VoucherPage() {
+  await wajibAksesHalaman("/admin/voucher");
   const [vouchers, tims, nilai, konfigs, kategoriLombas] = await Promise.all([
     prisma.voucher.findMany({
       orderBy: { createdAt: "desc" },

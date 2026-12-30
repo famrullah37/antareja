@@ -21,6 +21,14 @@ async function requireAdmin() {
   if (session?.user?.role !== "ADMIN") throw new Error("Forbidden");
 }
 
+// Akun staf memegang uang & data peserta, jadi aturannya lebih ketat dari peserta.
+function cekPasswordAkun(password: string | null | undefined, role: Role) {
+  const min = role === "USER" ? 8 : 12;
+  if (!password || password.length < min || password.length > 72)
+    return `Password ${role === "USER" ? "peserta" : "staf"} harus ${min}–72 karakter`;
+  return null;
+}
+
 export async function createStaffUser(data: FormData) {
   await requireAdmin();
   const nama = data.get("nama") as string;
@@ -28,6 +36,9 @@ export async function createStaffUser(data: FormData) {
   const password = data.get("password") as string;
   const role = data.get("role") as Role;
 
+  if (!Object.values(Role).includes(role)) return { success: false, message: "Role tidak valid" };
+  const salahPassword = cekPasswordAkun(password, role);
+  if (salahPassword) return { success: false, message: salahPassword };
   if (await findUserByEmail(email)) return { success: false, message: "Email sudah terdaftar" };
 
   try {
@@ -35,6 +46,7 @@ export async function createStaffUser(data: FormData) {
     await prisma.user.create({
       data: { nama, email, password: hashedPass, role, verified: true },
     });
+    await catatLog("BUAT_USER", `${nama} <${email}> (${role})`);
     revalidatePath("/admin/user");
     return { success: true };
   } catch (e) {
@@ -50,6 +62,9 @@ export async function createUserForm(data: FormData) {
   const password = data.get("password") as string;
   const role = data.get("role") as Role;
 
+  if (!Object.values(Role).includes(role)) return { success: false, message: "Role tidak valid" };
+  const salahPassword = cekPasswordAkun(password, role);
+  if (salahPassword) return { success: false, message: salahPassword };
   if (await findUserByEmail(email)) return { success: false, message: "Email sudah terdaftar" };
 
   try {
@@ -61,6 +76,7 @@ export async function createUserForm(data: FormData) {
       role: role,
       verified: true,
     });
+    await catatLog("BUAT_USER", `${name} <${email}> (${role})`);
     revalidatePath("/", "layout");
     return { success: true };
   } catch {
@@ -80,12 +96,27 @@ export async function updateUserForm(data: FormData, id: string) {
   // Cegah admin mengunci dirinya sendiri keluar dari panel admin.
   if ((await akunSendiri(id)) && role !== "ADMIN")
     return { success: false, message: "Tidak bisa menurunkan role akun sendiri" };
-  if (password && password.length < 8)
-    return { success: false, message: "Password minimal 8 karakter" };
+  const salahPassword = password ? cekPasswordAkun(password, role) : null;
+  if (salahPassword) return { success: false, message: salahPassword };
   if (await findUserByEmail(email, id))
     return { success: false, message: "Email sudah dipakai akun lain" };
 
   try {
+    const lama = await prisma.user.findUnique({
+      where: { id },
+      select: { nama: true, email: true, role: true, verified: true },
+    });
+    if (!lama) return { success: false, message: "User tidak ditemukan" };
+    // Dicatat sebelum disimpan: ganti password akun sendiri langsung mencabut
+    // sesi ini, sehingga log sesudahnya tidak punya identitas.
+    const beda = [
+      lama.nama !== name && `nama: ${lama.nama} → ${name}`,
+      lama.email !== email && `email: ${lama.email} → ${email}`,
+      lama.role !== role && `role: ${lama.role} → ${role}`,
+      lama.verified !== verified && `verified: ${lama.verified} → ${verified}`,
+      password && "password diganti",
+    ].filter(Boolean);
+    if (beda.length) await catatLog("UBAH_USER", `${lama.nama} <${lama.email}> — ${beda.join(" · ")}`);
     await updateUser(
       { id: id },
       {
@@ -128,10 +159,12 @@ export async function updateProfileUser(data: FormData) {
 
   try {
     if (password) {
+      await catatLog("GANTI_PASSWORD", "Mengganti password sendiri");
       await updateUser({ id: userId }, { nama, password: generateHash(password) });
-    } else {
-      await updateUser({ id: userId }, { nama });
+      // Semua sesi lama (termasuk yang ini) dicabut — lihat sidikPw di next-auth.ts.
+      return { success: true, loginUlang: true };
     }
+    await updateUser({ id: userId }, { nama });
     revalidatePath("/dashboard/profile");
     return { success: true };
   } catch {
@@ -145,7 +178,10 @@ export async function updateRoleUser(userId: string, role: Role) {
     if (!Object.values(Role).includes(role)) return { success: false, message: "Role tidak valid" };
     if ((await akunSendiri(userId)) && role !== "ADMIN")
       return { success: false, message: "Tidak bisa menurunkan role akun sendiri" };
+    const lama = await prisma.user.findUnique({ where: { id: userId }, select: { nama: true, email: true, role: true } });
+    if (!lama) return { success: false, message: "User tidak ditemukan" };
     await updateUser({ id: userId }, { role });
+    if (lama.role !== role) await catatLog("UBAH_USER", `${lama.nama} <${lama.email}> — role: ${lama.role} → ${role}`);
     revalidatePath("/admin/user");
     return { success: true };
   } catch {

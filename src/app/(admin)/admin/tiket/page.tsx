@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTikets, findTransaksiTikets, findKonfigTiket } from "@/queries/tiket.query";
 import { H1 } from "@/app/components/global/Text";
 import TiketMasterTable from "./components/TiketMasterTable";
@@ -42,6 +43,7 @@ async function rekapTiketWajibTim(tiketWajibIds: string[]): Promise<BarisStatusT
 }
 
 export default async function AdminTiketPage() {
+  await wajibAksesHalaman("/admin/tiket");
   const [tikets, transaksis, konfig, session] = await Promise.all([
     findTikets(),
     findTransaksiTikets(),

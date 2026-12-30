@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { findTims } from "@/queries/tim.query";
 import { findSertifikats } from "@/queries/sertifikat.query";
@@ -9,6 +10,7 @@ import { statusSeri } from "@/lib/rankingNilai";
 const JENJANG_LIST = ["SD", "SMP", "SMA", "PURNA"] as const;
 
 export default async function SertifikatPage() {
+  await wajibAksesHalaman("/admin/sertifikat");
   const [tims, sertifikats, konfigs] = await Promise.all([
     // Tim mundur / tidak hadir tidak mendapat sertifikat (lib/gugurTim.ts).
     findTims({ gugurAt: null }),

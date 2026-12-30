@@ -7,6 +7,7 @@ import { parseWibDatetimeLocal } from "@/lib/datetime";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { isHttpUrl } from "@/lib/safeUrl";
 import { catatPerubahanRekening } from "@/lib/rekeningLog";
+import { catatLog } from "@/lib/activityLog";
 import { imageUploader, validateUploadFile } from "./fileUploader";
 import { saveUploadFile } from "@/lib/localUpload";
 
@@ -145,6 +146,11 @@ export async function saveKonfigUmum(data: FormData) {
       ...(juklakUrl ? { juklakUrl } : {}),
       ...(bendaharaTtdUrl ? { bendaharaTtdUrl } : {}),
     });
+    const biayaBaru = { biayaSD, biayaSDDP, biayaSMP, biayaSMPDP, biayaSMA, biayaSMADP, biayaPurna, biayaPurnaDP };
+    const beda = (Object.keys(biayaBaru) as (keyof typeof biayaBaru)[])
+      .filter((k) => lama[k] !== biayaBaru[k])
+      .map((k) => `${k.replace("biaya", "")}: Rp${lama[k]} → Rp${biayaBaru[k]}`);
+    if (beda.length) await catatLog("UBAH_BIAYA_PENDAFTARAN", beda.join(" · "));
     await catatPerubahanRekening("Rekening pendaftaran", "/admin/pengaturan", lama, { bankNama, bankNoRek, bankAtasNama });
     revalidatePath("/", "layout");
     return { success: true };

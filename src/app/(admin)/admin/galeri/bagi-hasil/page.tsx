@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/next-auth";
@@ -9,6 +10,7 @@ import BagiHasilClient from "./BagiHasilClient";
 
 // Rekap bagi hasil foto premium per fotografer + proses penarikan (Admin & Bendahara).
 export default async function BagiHasilFotoPage() {
+  await wajibAksesHalaman("/admin/galeri/bagi-hasil");
   const session = await getServerSession();
   const role = session?.user?.role ?? "";
   if (!["ADMIN", "BENDAHARA"].includes(role)) redirect("/admin/galeri");

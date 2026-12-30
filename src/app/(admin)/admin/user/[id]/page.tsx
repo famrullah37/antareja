@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findUserAman } from "@/queries/user.query";
 import { resolveUserId } from "@/queries/slug.query";
 import { makeSlug, isUuid } from "@/lib/timSlug";
@@ -5,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import UserForm from "./components/Form";
 
 export default async function UserEdit({ params }: { params: { id: string } }) {
+  await wajibAksesHalaman("/admin/user/[id]");
   if (params.id === "new") return <UserForm />;
 
   const id = await resolveUserId(params.id);

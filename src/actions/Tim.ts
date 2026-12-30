@@ -129,7 +129,18 @@ export async function updateTimFormAdmin(data: FormData, id: string) {
   }
 
   try {
+    const lama = await prisma.tim.findUnique({
+      where: { id },
+      select: { nama_tim: true, asal_sekolah: true, tipe_tim: true, noUrut: true },
+    });
+    if (!lama) return { success: false, message: "Tim tidak ditemukan" };
     await updateTim({ id }, { asal_sekolah, tipe_tim, noUrut });
+    const beda = [
+      lama.asal_sekolah !== asal_sekolah && `sekolah: ${lama.asal_sekolah} → ${asal_sekolah}`,
+      lama.tipe_tim !== tipe_tim && `pasukan: ${lama.tipe_tim} → ${tipe_tim}`,
+      lama.noUrut !== noUrut && `no. urut: ${lama.noUrut ?? "-"} → ${noUrut ?? "-"}`,
+    ].filter(Boolean);
+    if (beda.length) await catatLog("UBAH_TIM", `${lama.nama_tim} — ${beda.join(" · ")}`);
     revalidatePath("/", "layout");
     return { success: true };
   } catch (e: any) {
@@ -196,6 +207,7 @@ export async function exportDataTim(timId?: string) {
     orderBy: [{ jenjang: "asc" }, { noUrut: "asc" }, { nama_tim: "asc" }],
   });
   if (timId && tims.length === 0) return { success: false, message: "Tim tidak ditemukan" };
+  await catatLog("EKSPOR_TIM", timId ? `Data tim ${tims[0].nama_tim}` : `Data semua tim (${tims.length} tim)`);
 
   try {
     return {

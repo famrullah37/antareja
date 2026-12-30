@@ -27,7 +27,6 @@ async function requireAdminOrTiket() {
 }
 import {
   createTiket,
-  createTransaksiTiket,
   deleteTiket,
   findKonfigTiket,
   findTransaksiTiket,
@@ -123,6 +122,7 @@ export async function createTiketAdmin(data: FormData) {
     await createTiket({
       jenis, harga, kuota, sisa: kuota, khususTim, khususOts, jumlahPerTim: parseJumlahPerTim(data), ...parseBundling(data),
     });
+    await catatLog("BUAT_TIKET", `Tiket ${jenis}: harga Rp${harga}, kuota ${kuota}`);
     revalidatePath("/tiket");
     revalidatePath("/admin/tiket");
     return { success: true };
@@ -138,12 +138,19 @@ export async function updateTiketAdmin(data: FormData, id: string) {
   try {
     // Ubah kuota → sisa ikut bergeser sebesar selisihnya (dulu sisa tidak ikut
     // berubah, jadi menurunkan kuota tidak membuat tiket habis).
-    await prisma.$transaction(async (tx) => {
-      const lama = await tx.tiket.findUnique({ where: { id }, select: { kuota: true, sisa: true } });
+    const lama = await prisma.$transaction(async (tx) => {
+      const lama = await tx.tiket.findUnique({ where: { id }, select: { jenis: true, harga: true, kuota: true, sisa: true } });
       if (!lama) throw new Error("TIKET_TIDAK_DITEMUKAN");
       const sisa = Math.max(0, lama.sisa + (kuota - lama.kuota));
       await tx.tiket.update({ where: { id }, data: { jenis, harga, kuota, sisa, ...parseBundling(data) } });
+      return lama;
     });
+    const beda = [
+      lama.jenis !== jenis && `nama: ${lama.jenis} → ${jenis}`,
+      lama.harga !== harga && `harga: Rp${lama.harga} → Rp${harga}`,
+      lama.kuota !== kuota && `kuota: ${lama.kuota} → ${kuota}`,
+    ].filter(Boolean);
+    if (beda.length) await catatLog("UBAH_TIKET", `Tiket ${lama.jenis} — ${beda.join(" · ")}`);
     revalidatePath("/tiket");
     revalidatePath("/admin/tiket");
     return { success: true };
@@ -280,7 +287,8 @@ export async function getDynamicQrisTiket(amount: number) {
 export async function deleteTiketAdmin(id: string) {
   await requireAdmin();
   try {
-    await deleteTiket({ id });
+    const tiket = await deleteTiket({ id });
+    await catatLog("HAPUS_TIKET", `Tiket ${tiket.jenis}: harga Rp${tiket.harga}, kuota ${tiket.kuota}, sisa ${tiket.sisa}`);
     revalidatePath("/admin/tiket");
     return { success: true };
   } catch {
@@ -298,8 +306,20 @@ export async function reserveKodeTiket() {
   const dibatasi = await batasiAksi("kode", 120, 10 * 60 * 1000);
   if (dibatasi) return { success: false, message: dibatasi };
   try {
-    const updated = await incrementCounterUrutTiket();
-    const kodeUnik = String(updated.counterUrutTiket % 1000).padStart(3, "0");
+    // Lewati kode yang masih dipakai pesanan PENDING (pola sama dengan foto & vote).
+    const pending = await prisma.transaksiTiket.findMany({
+      where: { status: "PENDING", kodeUnik: { not: null } },
+      select: { kodeUnik: true },
+    });
+    const dipakai = new Set(pending.map((p) => p.kodeUnik));
+    let kodeUnik: string | null = null;
+    for (let i = 0; i < 1000 && !kodeUnik && dipakai.size < 1000; i++) {
+      const updated = await incrementCounterUrutTiket();
+      const calon = String(updated.counterUrutTiket % 1000).padStart(3, "0");
+      if (!dipakai.has(calon)) kodeUnik = calon;
+    }
+    if (!kodeUnik)
+      return { success: false, message: "Antrean pembayaran sedang penuh, coba lagi beberapa menit lagi" };
     return { success: true, kodeUnik, ...terbitkanTokenKode(kodeUnik) };
   } catch (e) {
     console.error("reserveKodeTiket error:", e);
@@ -407,8 +427,10 @@ export async function beliTiket(data: FormData) {
 
       // Cegah dua transaksi memakai kodeUnik yang sama — nominal transfer
       // harus presisi unik supaya admin gampang cocokkan mutasi/QRIS.
+      // Yang sudah VERIFIED boleh dipakai ulang — kalau tidak, penjualan berhenti
+      // setelah 1.000 pesanan.
       const dipakai = await tx.transaksiTiket.findFirst({
-        where: { kodeUnik, status: { in: ["PENDING", "VERIFIED"] } },
+        where: { kodeUnik, status: "PENDING" },
       });
       if (dipakai) throw new Error("KODE_UNIK_DIPAKAI");
 
@@ -543,47 +565,58 @@ export async function jualTiketOffline(data: FormData) {
     if (bundleJumlah > 0 && !punyaBundling(tiket))
       return { success: false, message: "Tiket ini tidak punya bundling" };
 
-    const transaksi = await createTransaksiTiket({
-      tiket: { connect: { id: tiketId } },
-      jumlah,
-      nama,
-      email,
-      noHp,
-      status: "VERIFIED",
-      jenisJual: "OFFLINE",
-      metodePembayaran,
-      ...(bundleJumlah > 0
-        ? { bundleJumlah, bundleHarga: tiket.bundleHarga!, bundleIsi: tiket.bundleIsi }
-        : {}),
-      ...(catatanAdmin ? { catatanAdmin } : {}),
-    });
+    // Stok, transaksi, QR & kas dalam SATU transaksi: dua kasir bersamaan tidak
+    // bisa menjual melebihi sisa, dan tiket tidak terbit tanpa catatan kas.
+    const transaksi = await prisma.$transaction(async (tx) => {
+      const stok = await tx.tiket.updateMany({
+        where: { id: tiketId, sisa: { gte: jumlah } },
+        data: { sisa: { decrement: jumlah } },
+      });
+      if (stok.count === 0) throw new Error("STOK_KURANG");
 
-    // QR pertama sebanyak bundleJumlah ditandai berhak dapat isi bundling
-    await prisma.qRTiket.createMany({
-      data: Array.from({ length: jumlah }, (_, i) => ({
-        transaksiId: transaksi.id,
-        bundle: i < bundleJumlah,
-      })),
-    });
+      const transaksi = await tx.transaksiTiket.create({
+        data: {
+          tiket: { connect: { id: tiketId } },
+          jumlah,
+          nama,
+          email,
+          noHp,
+          status: "VERIFIED",
+          jenisJual: "OFFLINE",
+          metodePembayaran,
+          ...(bundleJumlah > 0
+            ? { bundleJumlah, bundleHarga: tiket.bundleHarga!, bundleIsi: tiket.bundleIsi }
+            : {}),
+          ...(catatanAdmin ? { catatanAdmin } : {}),
+        },
+      });
 
-    await prisma.tiket.update({
-      where: { id: tiketId },
-      data: { sisa: { decrement: jumlah } },
-    });
+      // QR pertama sebanyak bundleJumlah ditandai berhak dapat isi bundling
+      await tx.qRTiket.createMany({
+        data: Array.from({ length: jumlah }, (_, i) => ({
+          transaksiId: transaksi.id,
+          bundle: i < bundleJumlah,
+        })),
+      });
 
-    const bundling = labelBundling(transaksi);
-    await catatLog("JUAL_TIKET_OFFLINE", `Tiket ${tiket.jenis} × ${jumlah}${bundling} (${nama}) — ${labelMetode}`);
-
-    await prisma.kasTransaksi.create({
-      data: {
-        tipe: "PEMASUKAN",
-        keterangan: `Tiket ${tiket.jenis} × ${jumlah}${bundling} (${nama}) — POS ${labelMetode}`,
-        jumlah: totalBayarTiket({ ...transaksi, tiket }),
-        kategori: "TIKET",
-        sumber: "TIKET",
-        referensiId: transaksi.id,
-      },
+      await tx.kasTransaksi.create({
+        data: {
+          tipe: "PEMASUKAN",
+          keterangan: `Tiket ${tiket.jenis} × ${jumlah}${labelBundling(transaksi)} (${nama}) — POS ${labelMetode}`,
+          jumlah: totalBayarTiket({ ...transaksi, tiket }),
+          kategori: "TIKET",
+          sumber: "TIKET",
+          referensiId: transaksi.id,
+        },
+      });
+      return transaksi;
+    }).catch((e) => {
+      if (e?.message === "STOK_KURANG") return null;
+      throw e;
     });
+    if (!transaksi) return { success: false, message: "Stok tiket tidak cukup, muat ulang halaman" };
+
+    await catatLog("JUAL_TIKET_OFFLINE", `Tiket ${tiket.jenis} × ${jumlah}${labelBundling(transaksi)} (${nama}) — ${labelMetode}`);
 
     revalidatePath("/admin/tiket");
     revalidatePath("/admin/tiket/pos");
@@ -603,9 +636,16 @@ export async function verifikasiTiket(transaksiId: string) {
     if (!transaksi) return { success: false };
     if (transaksi.status === "VERIFIED") return { success: false, message: "Tiket sudah diverifikasi sebelumnya" };
 
+    // Auto-kas — jumlah yang dicatat harus sama dengan nominal yang benar-benar
+    // ditransfer (harga tiket + kode unik), bukan cuma harga dasarnya, supaya
+    // laporan kas tidak menampilkan nominal yang sama berulang untuk tiket
+    // sejenis (lihat juga verifikasiFoto di Galeri.ts, pola yang sama).
+    const totalBayar = totalBayarTiket(transaksi);
+    const bundling = labelBundling(transaksi);
+
     // Klaim atomik: hanya satu request yang bisa mengubah status ke VERIFIED —
     // cek-lalu-update biasa lolos dua kali bila tombol terkirim ganda (kas dobel).
-    // Klaim status + QR + potong stok dalam SATU transaksi: kalau stok ternyata
+    // Klaim status + QR + potong stok + kas dalam SATU transaksi: kalau stok ternyata
     // tidak cukup (pesanan PENDING bisa melebihi kuota), semuanya dibatalkan —
     // dulu status sudah VERIFIED & QR terbuat tapi kas/email tidak jalan.
     const hasil = await prisma.$transaction(async (tx) => {
@@ -627,6 +667,17 @@ export async function verifikasiTiket(transaksiId: string) {
           bundle: i < transaksi.bundleJumlah,
         })),
       });
+
+      await tx.kasTransaksi.create({
+        data: {
+          tipe: "PEMASUKAN",
+          keterangan: `Tiket ${transaksi.tiket.jenis} × ${transaksi.jumlah}${bundling} (${transaksi.nama})${transaksi.kodeUnik ? ` [#${transaksi.kodeUnik}]` : ""}`,
+          jumlah: totalBayar,
+          kategori: "TIKET",
+          sumber: "TIKET",
+          referensiId: transaksiId,
+        },
+      });
       return "OK" as const;
     }).catch((e) => {
       if (e?.message === "STOK_KURANG") return "STOK_KURANG" as const;
@@ -636,27 +687,10 @@ export async function verifikasiTiket(transaksiId: string) {
     if (hasil === "STOK_KURANG")
       return { success: false, message: "Sisa kuota tiket tidak cukup untuk pesanan ini — tambah kuota atau tolak pesanan" };
 
-    // Auto-kas — jumlah yang dicatat harus sama dengan nominal yang benar-benar
-    // ditransfer (harga tiket + kode unik), bukan cuma harga dasarnya, supaya
-    // laporan kas tidak menampilkan nominal yang sama berulang untuk tiket
-    // sejenis (lihat juga verifikasiFoto di Galeri.ts, pola yang sama).
-    const totalBayar = totalBayarTiket(transaksi);
-    const bundling = labelBundling(transaksi);
     await catatLog(
       "VERIFIKASI_TIKET",
       `Tiket ${transaksi.tiket.jenis} × ${transaksi.jumlah}${bundling} (${transaksi.nama}) — Rp${totalBayar}`
     );
-    await prisma.kasTransaksi.create({
-      data: {
-        tipe: "PEMASUKAN",
-        keterangan: `Tiket ${transaksi.tiket.jenis} × ${transaksi.jumlah}${bundling} (${transaksi.nama})${transaksi.kodeUnik ? ` [#${transaksi.kodeUnik}]` : ""}`,
-        jumlah: totalBayar,
-        kategori: "TIKET",
-        sumber: "TIKET",
-        referensiId: transaksiId,
-      },
-    });
-
     // Ambil QR tokens yang baru dibuat + generate gambar QR
     const qrTikets = await prisma.qRTiket.findMany({ where: { transaksiId } });
     // QR sebagai lampiran inline (cid) — Gmail tidak menampilkan <img src="data:...">.
@@ -671,7 +705,7 @@ export async function verifikasiTiket(transaksiId: string) {
     const qrBlocks = qrTikets.map((q, i) => `
           <div style="display:inline-block;text-align:center;margin:8px">
             <div style="font-size:12px;font-weight:bold;margin-bottom:4px">Tiket #${i + 1}</div>
-            ${q.bundle ? `<div style="font-size:11px;color:#b45309;margin-bottom:4px">+ ${transaksi.bundleIsi ?? "Bundling"}</div>` : ""}
+            ${q.bundle ? `<div style="font-size:11px;color:#b45309;margin-bottom:4px">+ ${escapeHtml(transaksi.bundleIsi ?? "Bundling")}</div>` : ""}
             <img src="cid:${qrGambar[i].cid}" width="160" height="160" style="display:block;border-radius:8px;border:1px solid #e5e7eb" alt="QR Tiket ${i + 1}"/>
             <div style="font-size:14px;font-family:monospace;font-weight:bold;color:#444;margin-top:6px;letter-spacing:1px">${kodeTiketPendek(q.token)}</div>
           </div>`);
@@ -699,7 +733,7 @@ export async function verifikasiTiket(transaksiId: string) {
             <p>Pembelian tiket <b>${escapeHtml(transaksi.tiket.jenis)}</b> (${transaksi.jumlah} tiket) telah diverifikasi.</p>
             ${blokRingkasanPembayaran(ringkasanTiket(transaksi), "Lunas")}
             ${kuitansi ? `<p>Kuitansi pembayaran terlampir (No. <b>${kuitansi.nomor}</b>).</p>` : ""}
-            ${transaksi.bundleJumlah > 0 ? `<p>Termasuk bundling <b>${transaksi.bundleIsi}</b> × ${transaksi.bundleJumlah} — diambil saat QR bertanda bundling di-scan di pintu masuk.</p>` : ""}
+            ${transaksi.bundleJumlah > 0 ? `<p>Termasuk bundling <b>${escapeHtml(transaksi.bundleIsi)}</b> × ${transaksi.bundleJumlah} — diambil saat QR bertanda bundling di-scan di pintu masuk.</p>` : ""}
             <div style="background:#f9f9f9;border-radius:8px;padding:16px;margin:16px 0">
               <p style="margin:0 0 12px;font-weight:bold">QR Code Tiket Anda:</p>
               <div style="display:flex;flex-wrap:wrap;gap:8px">

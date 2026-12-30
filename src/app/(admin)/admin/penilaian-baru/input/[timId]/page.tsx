@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTim, findTimByNoUrutParam } from "@/queries/tim.query";
 import { isUuid, makeSlug, noUrutSlug } from "@/lib/timSlug";
 import { getServerSession } from "@/lib/next-auth";
@@ -22,6 +23,7 @@ export default async function InputNilaiPage({
   params: { timId: string };
   searchParams?: { juri?: string; kategori?: string };
 }) {
+  await wajibAksesHalaman("/admin/penilaian-baru/input/[timId]");
   const timParam = await findTimByNoUrutParam(params.timId);
   if (!timParam) return notFound();
 

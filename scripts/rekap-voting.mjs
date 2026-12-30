@@ -35,8 +35,10 @@ const rows = await prisma.$queryRaw`
 const cols = ["jenjang", "no_urut", "nama_tim", "asal_sekolah", "kategori", "suara_masuk",
   "suara_pending", "jml_transaksi_verified", "total_rupiah_verified", "total_tercatat"];
 const esc = (v) => {
-  const s = v == null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = v == null ? "" : String(v);
+  // Teks berawalan = + - @ dijalankan Excel sebagai rumus — netralkan dengan '.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 console.log(cols.join(","));
 for (const r of rows) console.log(cols.map((c) => esc(r[c])).join(","));

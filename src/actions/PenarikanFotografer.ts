@@ -4,6 +4,8 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
 import { catatLog } from "@/lib/activityLog";
+import { sendMailTo } from "@/lib/mailer";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { saldoFotografer } from "@/lib/bagiHasilFoto";
 import { imageUploader, validateUploadFile } from "./fileUploader";
 
@@ -90,7 +92,8 @@ export async function prosesPenarikan(data: FormData): Promise<Hasil> {
 
   let buktiTransfer: string | undefined;
   const bukti = data.get("bukti") as File | null;
-  if (aksi === "DIBAYAR" && bukti && bukti.size > 0) {
+  if (aksi === "DIBAYAR") {
+    if (!bukti || bukti.size === 0) return { success: false, message: "Bukti transfer wajib diunggah" };
     const cek = await validateUploadFile(bukti, { allowPdf: true });
     if (!cek.valid) return { success: false, message: cek.message };
     const up = await imageUploader(Buffer.from(await bukti.arrayBuffer()));
@@ -130,6 +133,16 @@ export async function prosesPenarikan(data: FormData): Promise<Hasil> {
       aksi === "DIBAYAR" ? "BAYAR_PENARIKAN_FOTO" : "TOLAK_PENARIKAN_FOTO",
       `${p.fotografer.nama} — Rp${p.jumlah.toLocaleString("id-ID")}${catatanAdmin ? ` · ${catatanAdmin}` : ""}`
     );
+    // Tidak ditunggu: email gagal tidak membatalkan pencairan yang sudah tercatat.
+    void sendMailTo({
+      to: p.fotografer.email,
+      subject: `Penarikan bagi hasil foto ${aksi === "DIBAYAR" ? "sudah dibayar" : "ditolak"}`,
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:auto"><p>Halo <b>${escapeHtml(p.fotografer.nama)}</b>,</p><p>Penarikan Anda sebesar <b>Rp${p.jumlah.toLocaleString("id-ID")}</b> ${
+        aksi === "DIBAYAR"
+          ? `ditandai sudah dibayar. Yang ditransfer Rp${(p.jumlah - p.biayaAdmin).toLocaleString("id-ID")} ke ${escapeHtml(p.bankNama)} ${escapeHtml(p.bankNoRek)}. Jika uang belum masuk, segera hubungi Admin.`
+          : "ditolak dan saldonya kembali ke akun Anda."
+      }</p>${catatanAdmin ? `<p>Catatan: ${escapeHtml(catatanAdmin)}</p>` : ""}</div>`,
+    }).catch((e) => console.error("Gagal kirim email penarikan:", e));
     segarkan();
     return { success: true };
   } catch (e: any) {

@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTimByParam } from "@/queries/tim.query";
 import { findPresensiDPTim } from "@/queries/presensiDp.query";
 import { isUuid, timSlug } from "@/lib/timSlug";
@@ -8,6 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import PresensiTim from "./components/PresensiTim";
 
 export default async function PresensiDPTimPage({ params }: { params: { id: string } }) {
+  await wajibAksesHalaman("/admin/presensi-dp/[id]");
   const t = await findTimByParam(params.id);
   if (!t) return notFound();
   if (isUuid(params.id)) redirect(`/admin/presensi-dp/${timSlug(t)}`);

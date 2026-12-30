@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { PrimaryLinkButton } from "@/app/components/global/LinkButton";
 import { H1, H2 } from "@/app/components/global/Text";
 import { getPengumumans } from "@/queries/pengumuman.query";
@@ -8,6 +9,7 @@ import RankingPreview from "./components/RankingPreview";
 import { getServerSession } from "@/lib/next-auth";
 
 export default async function PengumumanAdminPage() {
+  await wajibAksesHalaman("/admin/pengumuman");
   // Ranking hanya untuk Admin & Sie Lomba — Sie Acara juga membuka halaman ini
   // untuk menulis pengumuman, tapi nilai bukan urusannya.
   const session = await getServerSession();

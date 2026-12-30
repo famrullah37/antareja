@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { updateProfileUser } from "@/actions/User";
+import { useSignOut } from "@/app/components/global/useSignOut";
 import { toast } from "sonner";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -28,10 +29,15 @@ export default function ProfileForm({
 }: {
   user: { id: string; nama: string; email: string; role: string };
 }) {
+  const { handleSignOut } = useSignOut("/auth/login");
+
   async function handleSubmit(data: FormData) {
     const toastId = toast.loading("Menyimpan...");
     const result = await updateProfileUser(data);
-    if (result.success) toast.success("Profil berhasil diperbarui!", { id: toastId });
+    if (result.success && result.loginUlang) {
+      toast.success("Password diganti. Silakan login ulang.", { id: toastId });
+      await handleSignOut();
+    } else if (result.success) toast.success("Profil berhasil diperbarui!", { id: toastId });
     else toast.error(result.message || "Gagal menyimpan perubahan", { id: toastId });
   }
 

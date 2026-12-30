@@ -23,26 +23,44 @@ export async function markVotingVerified(transaksiId: string) {
 
   // Klaim atomik: hanya satu request yang bisa mengubah status ke VERIFIED —
   // cek-lalu-update biasa lolos dua kali bila tombol terkirim ganda (suara & kas dobel).
-  const klaim = await prisma.transaksiVoting.updateMany({
-    where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
-    data: { status: "VERIFIED" },
-  });
-  if (klaim.count === 0) return { success: false, message: "Dukungan sudah diproses (diverifikasi/ditolak) sebelumnya" };
+  // Status, suara & kas dalam satu transaksi: salah satu gagal = semua batal.
+  const berhasil = await prisma.$transaction(async (tx) => {
+    const klaim = await tx.transaksiVoting.updateMany({
+      where: { id: transaksiId, status: "PENDING" },  // hanya PENDING: transaksi DITOLAK tidak bisa diverifikasi ulang (kode unik-nya mungkin sudah dipakai transaksi lain)
+      data: { status: "VERIFIED" },
+    });
+    if (klaim.count === 0) return false;
 
-  // "tim_favorit" tetap lewat Tim.totalVote (leaderboard lama, tidak
-  // diubah) — kategori tambahan dihitung lewat VotingTally per kategori.
-  if (transaksi.kategori === "tim_favorit") {
-    await prisma.tim.update({
-      where: { id: transaksi.timId },
-      data: { totalVote: { increment: transaksi.jumlahVote } },
+    // "tim_favorit" tetap lewat Tim.totalVote (leaderboard lama, tidak
+    // diubah) — kategori tambahan dihitung lewat VotingTally per kategori.
+    if (transaksi.kategori === "tim_favorit") {
+      await tx.tim.update({
+        where: { id: transaksi.timId },
+        data: { totalVote: { increment: transaksi.jumlahVote } },
+      });
+    } else {
+      await tx.votingTally.upsert({
+        where: { timId_kategori: { timId: transaksi.timId, kategori: transaksi.kategori } },
+        update: { total: { increment: transaksi.jumlahVote } },
+        create: { timId: transaksi.timId, kategori: transaksi.kategori, total: transaksi.jumlahVote },
+      });
+    }
+
+    await tx.kasTransaksi.create({
+      data: {
+        tipe: "PEMASUKAN",
+        keterangan: `Dukungan Voting ${transaksi.jumlahVote}x untuk ${transaksi.tim.nama_tim} (${transaksi.nama}) [#${transaksi.kodeUnik}]`,
+        // Catat totalBayar (bukan hargaSatuan x jumlahVote) — itulah uang yang benar-benar masuk ke rekening/QRIS,
+        // termasuk kode unik, jadi kas tetap cocok dengan mutasi nyata.
+        jumlah: transaksi.totalBayar,
+        kategori: "VOTING",
+        sumber: "VOTING",
+        referensiId: transaksiId,
+      },
     });
-  } else {
-    await prisma.votingTally.upsert({
-      where: { timId_kategori: { timId: transaksi.timId, kategori: transaksi.kategori } },
-      update: { total: { increment: transaksi.jumlahVote } },
-      create: { timId: transaksi.timId, kategori: transaksi.kategori, total: transaksi.jumlahVote },
-    });
-  }
+    return true;
+  });
+  if (!berhasil) return { success: false, message: "Dukungan sudah diproses (diverifikasi/ditolak) sebelumnya" };
 
   // Tidak ada sesi untuk jalur webhook (autoVerifikasiVotingByNominal) —
   // catatLog no-op kalau tidak ada sesi login, jadi aman dipanggil di sini
@@ -51,19 +69,6 @@ export async function markVotingVerified(transaksiId: string) {
     "VERIFIKASI_VOTING",
     `Dukungan ${transaksi.jumlahVote}x untuk ${transaksi.tim.nama_tim} (${transaksi.nama}) — Rp${transaksi.totalBayar}`
   );
-
-  await prisma.kasTransaksi.create({
-    data: {
-      tipe: "PEMASUKAN",
-      keterangan: `Dukungan Voting ${transaksi.jumlahVote}x untuk ${transaksi.tim.nama_tim} (${transaksi.nama}) [#${transaksi.kodeUnik}]`,
-      // Catat totalBayar (bukan hargaSatuan x jumlahVote) — itulah uang yang benar-benar masuk ke rekening/QRIS,
-      // termasuk kode unik, jadi kas tetap cocok dengan mutasi nyata.
-      jumlah: transaksi.totalBayar,
-      kategori: "VOTING",
-      sumber: "VOTING",
-      referensiId: transaksiId,
-    },
-  });
 
   // Bukti/konfirmasi dukungan ke email pendukung — sebelumnya tidak pernah
   // dikirim sama sekali (beda dengan Tiket/Foto yang sudah kirim email

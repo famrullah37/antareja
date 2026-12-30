@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import Link from "next/link";
 import { H1 } from "@/app/components/global/Text";
 import { findProdukPOS, findTransaksiPOS } from "@/queries/posProduk.query";
@@ -20,6 +21,7 @@ function Kartu({ label, value, sub }: { label: string; value: string; sub?: stri
 }
 
 export default async function AdminPosProdukPage() {
+  await wajibAksesHalaman("/admin/pos-produk");
   const [produk, transaksi] = await Promise.all([findProdukPOS(), findTransaksiPOS()]);
 
   const selesai = transaksi.filter((t) => t.status === "SELESAI");

@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/next-auth";
@@ -22,6 +23,7 @@ function Kartu({ label, value, sub, warna }: { label: string; value: string; sub
 // Verifikasi pembelian foto untuk Admin & Bendahara — terpisah dari
 // /admin/galeri supaya bendahara tidak ikut mendapat kelola album/upload foto.
 export default async function TransaksiFotoPage() {
+  await wajibAksesHalaman("/admin/galeri/transaksi");
   // Middleware mengizinkan FOTOGRAFER ke semua /admin/galeri/*, padahal halaman
   // ini memuat kontak & bukti bayar pembeli — hanya Admin & Bendahara.
   const role = (await getServerSession())?.user?.role ?? "";

@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findJuri } from "@/queries/juri.query";
 import { findJuriKategoris, findKategoriLombas } from "@/queries/penilaianBaru.query";
 import { resolveJuriId } from "@/queries/slug.query";
@@ -6,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import JuriForm from "./components/Form";
 
 export default async function JuriEditPage({ params }: { params: { id: string } }) {
+  await wajibAksesHalaman("/admin/juri/[id]");
   const kategoris = (await findKategoriLombas()).map((k) => k.nama);
 
   if (params.id === "new") {

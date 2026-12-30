@@ -1,3 +1,4 @@
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTim, findTimByParam } from "@/queries/tim.query";
 import { notFound, redirect } from "next/navigation";
 import PembayaranForm from "./components/Form";
@@ -11,6 +12,7 @@ export default async function PembayaranEdit({
 }: {
   params: { id: string };
 }) {
+  await wajibAksesHalaman("/admin/pembayaran/[id]");
   const found = await findTimByParam(params.id);
   if (!found) return notFound();
 

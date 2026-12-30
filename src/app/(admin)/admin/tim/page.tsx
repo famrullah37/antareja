@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { findTims } from "@/queries/tim.query";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { H1 } from "@/app/components/global/Text";
@@ -7,6 +8,7 @@ import ExportDataTimButton from "./components/ExportDataTimButton";
 import KuotaTimForm from "./components/KuotaTimForm";
 
 export default async function Tim() {
+  await wajibAksesHalaman("/admin/tim");
   const [tims, konfig] = await Promise.all([findTims(), getKonfigUmum()]);
 
   const hitung = (jenjang: string) => ({

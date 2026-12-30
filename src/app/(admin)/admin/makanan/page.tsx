@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { wajibAksesHalaman } from "@/lib/wajibAkses";
 import { H1 } from "@/app/components/global/Text";
 import { getServerSession } from "@/lib/next-auth";
 import { formatTanggalWib } from "@/app/(main)/merchandise/format";
@@ -13,6 +14,7 @@ import IsiHargaBeliLamaButton from "@/app/components/global/IsiHargaBeliLamaButt
 import { isiHargaBeliPesananLamaMakanan } from "@/actions/Makanan";
 
 export default async function AdminMakananPage() {
+  await wajibAksesHalaman("/admin/makanan");
   const [session, konfig, sesi, pesanan] = await Promise.all([
     getServerSession(),
     getKonfigUmum(),
