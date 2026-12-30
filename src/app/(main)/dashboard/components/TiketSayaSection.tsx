@@ -13,6 +13,7 @@ type TransaksiItem = {
   bundleHarga: number;
   bundleIsi: string | null;
   createdAt: Date;
+  hargaSatuan: number | null;
   tiket: { jenis: string; harga: number };
   qrTikets: QRTiket[];
 };

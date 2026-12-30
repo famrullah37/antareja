@@ -22,6 +22,7 @@ type TransaksiWithRelations = {
   bundleIsi: string | null;
   diambilAt: Date | null;
   createdAt: Date;
+  hargaSatuan: number | null;
   tiket: { jenis: string; harga: number };
   qrTikets: { token: string; statusScan: boolean; waktuScan: Date | null; bundle: boolean }[];
 };

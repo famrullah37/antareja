@@ -4,7 +4,7 @@ import { buildKuitansiUmumPdf } from "@/lib/kuitansi";
 import { ensureNomorKuitansiFoto, ensureNomorKuitansiTiket } from "@/lib/nomorKuitansi";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { METODE_KUITANSI_MANUAL } from "@/lib/kuitansiManual";
-import { namaTiket } from "@/lib/tiket";
+import { hargaTiketTransaksi, namaTiket } from "@/lib/tiket";
 
 // Kuitansi PDF tiket penonton & foto premium (online, sudah VERIFIED).
 // Nominal di kuitansi = harga tanpa kode unik — sama dengan aturan kuitansi
@@ -30,7 +30,7 @@ export async function buatKuitansiTiket(id: string): Promise<HasilKuitansi | nul
       ...(tr.bundleJumlah > 0 ? [["Bundling", `${tr.bundleIsi ?? "Bundling"} × ${tr.bundleJumlah}`] as [string, string]] : []),
       ["Pembayaran", `${metode(tr.metodePembayaran)} — Lunas`],
     ],
-    total: tr.tiket.harga * tr.jumlah + tr.bundleHarga * tr.bundleJumlah,
+    total: hargaTiketTransaksi(tr) * tr.jumlah + tr.bundleHarga * tr.bundleJumlah,
     tanggal: terbit.tanggal,
     catatan:
       "Kuitansi ini digenerate otomatis oleh sistem setelah pembayaran diverifikasi. " +

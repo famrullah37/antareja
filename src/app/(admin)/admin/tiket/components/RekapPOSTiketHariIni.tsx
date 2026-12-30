@@ -9,6 +9,7 @@ export type PenjualanPOSTiket = {
   kodeUnik: string | null;
   metodePembayaran: string;
   createdAt: Date;
+  hargaSatuan: number | null;
   tiket: { jenis: string; harga: number };
 };
 
