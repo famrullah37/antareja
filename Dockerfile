@@ -5,6 +5,8 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 COPY package.json package-lock.json ./
+# xlsx dipasang dari salinan di repo (versi aman tidak tersedia di npm).
+COPY vendor ./vendor
 RUN npm ci
 
 # Build the application
