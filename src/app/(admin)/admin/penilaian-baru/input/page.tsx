@@ -14,11 +14,10 @@ const JENJANG_ORDER = ["SD", "SMP", "SMA", "PURNA"];
 
 type ProgresKategori = { kategori: string; terisi: number; total: number };
 
-export default async function InputNilaiIndexPage({
-  searchParams,
-}: {
-  searchParams?: { jenjang?: string; sekolah?: string; juri?: string; juriId?: string; kategori?: string; status?: string };
+export default async function InputNilaiIndexPage(props: {
+  searchParams?: Promise<{ jenjang?: string; sekolah?: string; juri?: string; juriId?: string; kategori?: string; status?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   await wajibAksesHalaman("/admin/penilaian-baru/input");
   const session = await getServerSession();
   // Juri tidak boleh melihat/mencari nama sekolah — penilaian netral berdasarkan no. urut.

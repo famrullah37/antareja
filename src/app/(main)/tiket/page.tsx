@@ -19,7 +19,8 @@ export const metadata: Metadata = {
     "Beli tiket penonton LPKBB Antareja 2026 secara online dan saksikan langsung aksi tim paskibra se-Jawa Timur di SMK Telkom Malang. Tiket berupa QR code.",
 };
 
-export default async function TiketPage({ searchParams }: { searchParams?: { pilih?: string } }) {
+export default async function TiketPage(props: { searchParams?: Promise<{ pilih?: string }> }) {
+  const searchParams = await props.searchParams;
   const [tikets, konfig, konfigUmum, session] = await Promise.all([
     findTikets(),
     findKonfigTiket(),

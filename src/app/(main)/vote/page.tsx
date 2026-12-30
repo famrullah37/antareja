@@ -31,7 +31,8 @@ const METADATA_UMUM: Metadata = {
 // Link yang dibagikan per tim/pelatih/danton (/vote?tim=..&kategori=..) dapat
 // judul & deskripsi sendiri supaya preview di WhatsApp menyebut siapa yang
 // didukung. Tim tidak dikenal → metadata umum halaman vote.
-export async function generateMetadata({ searchParams }: { searchParams: VoteSearchParams }): Promise<Metadata> {
+export async function generateMetadata(props: { searchParams: Promise<VoteSearchParams> }): Promise<Metadata> {
+  const searchParams = await props.searchParams;
   if (!searchParams.tim) return METADATA_UMUM;
   const [tim, konfigVoting] = await Promise.all([
     prisma.tim.findFirst({
@@ -81,7 +82,8 @@ export async function generateMetadata({ searchParams }: { searchParams: VoteSea
   };
 }
 
-export default async function VotePage({ searchParams }: { searchParams: VoteSearchParams }) {
+export default async function VotePage(props: { searchParams: Promise<VoteSearchParams> }) {
+  const searchParams = await props.searchParams;
   const [tims, konfigVoting, dantonMap, tallyMap, konfigTiket, konfigUmum] = await Promise.all([
     findTimsForVoting(),
     findKonfigVoting(),

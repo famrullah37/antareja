@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import Image from "next/image";
 import { ReactNode, useRef, useState } from "react";
 import { H2, H3, P } from "@/app/components/global/Text";
@@ -274,7 +275,7 @@ export default function ProfileTim({
         toast.success(result.message, { id: toastId });
         if (preview) URL.revokeObjectURL(preview);
         setPreview(null);
-        formRef.current?.reset();
+        kosongkanForm(formRef.current);
         router.refresh();
       } else {
         toast.error(result.message, { id: toastId });

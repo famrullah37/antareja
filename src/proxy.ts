@@ -5,7 +5,7 @@ import { bolehAksesAdmin, STAFF_HOME } from "@/lib/aksesAdmin";
 // Sengaja tidak memakai withAuth: redirect bawaannya menambah
 // ?callbackUrl=<halaman asal> ke URL login, padahal halaman login menentukan
 // tujuan dari role (bukan callbackUrl) — hasilnya URL login panjang & bersarang.
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
   if (!token) return NextResponse.redirect(new URL("/auth/login", req.url));
 

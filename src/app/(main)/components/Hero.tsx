@@ -2,10 +2,8 @@ import { RightArrow } from "@/app/components/global/Icons";
 import { SecondaryLinkButton } from "@/app/components/global/LinkButton";
 import { getServerSession } from "@/lib/next-auth";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
-import dynamic from "next/dynamic";
 import Image from "next/image";
-
-const Countdown = dynamic(() => import("./parts/Countdown"), { ssr: false });
+import Countdown from "./parts/CountdownKlien";
 
 export default async function Hero() {
   const [session, konfig] = await Promise.all([getServerSession(), getKonfigUmum()]);
@@ -84,7 +82,7 @@ export default async function Hero() {
               </a>
               {konfig.juklakUrl && (
                 <a
-                  href="/#dokumen"
+                  href="#dokumen"
                   className="inline-flex items-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white/80 border border-white/20 hover:bg-white/10 transition-all duration-300"
                 >
                   Juklak & Surat

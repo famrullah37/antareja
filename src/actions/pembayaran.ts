@@ -12,7 +12,7 @@ import { sendMailTo } from "@/lib/mailer";
 import { catatLog } from "@/lib/activityLog";
 import { escapeHtml } from "@/lib/escapeHtml";
 
-// Halaman /admin/pembayaran juga bisa diakses role BENDAHARA (lihat middleware),
+// Halaman /admin/pembayaran juga bisa diakses role BENDAHARA (lihat proxy),
 // jadi aksi konfirmasinya harus mengizinkan BENDAHARA juga — bukan cuma ADMIN.
 async function requireAdmin() {
   const session = await getServerSession();

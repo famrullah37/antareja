@@ -24,8 +24,8 @@ async function tambah(key: string, windowMs: number): Promise<number> {
 
 // IP klien di balik Traefik (Traefik mengganti X-Forwarded-For/X-Real-IP dari
 // klien yang tidak dipercaya, jadi nilai ini tidak bisa dipalsukan dari luar).
-export function ipKlien(): string {
-  const h = headers();
+export async function ipKlien(): Promise<string> {
+  const h = await headers();
   return (
     h.get("x-real-ip")?.trim() ||
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -37,7 +37,7 @@ export function ipKlien(): string {
 // atau null bila boleh lanjut. Gagal akses DB tidak memblokir pengguna.
 export async function batasiAksi(nama: string, maks: number, windowMs: number): Promise<string | null> {
   try {
-    const n = await tambah(`aksi:${nama}:${ipKlien()}`, windowMs);
+    const n = await tambah(`aksi:${nama}:${await ipKlien()}`, windowMs);
     if (n > maks) return "Terlalu banyak permintaan, coba lagi beberapa menit lagi";
   } catch (e) {
     console.error("rateLimit error:", e);

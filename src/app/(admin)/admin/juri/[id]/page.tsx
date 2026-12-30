@@ -6,7 +6,8 @@ import { makeSlug, isUuid } from "@/lib/timSlug";
 import { notFound, redirect } from "next/navigation";
 import JuriForm from "./components/Form";
 
-export default async function JuriEditPage({ params }: { params: { id: string } }) {
+export default async function JuriEditPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/juri/[id]");
   const kategoris = (await findKategoriLombas()).map((k) => k.nama);
 

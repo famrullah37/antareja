@@ -2,10 +2,8 @@ import SectionWrapper from "@/app/components/global/Wrapper";
 import { getServerSession } from "@/lib/next-auth";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import { getPengumumans } from "@/queries/pengumuman.query";
-import dynamic from "next/dynamic";
 import HeadingClient from "./parts/HeadingClient";
-
-const Countdown = dynamic(() => import("./parts/Countdown"), { ssr: false });
+import Countdown from "./parts/CountdownKlien";
 
 // ikutLomba = tim terkonfirmasi & tidak mundur/tidak hadir. Pengumuman "Setelah
 // Lomba" (sertifikat, voucher, dll) hanya untuk mereka; "Sebelum Lomba" untuk

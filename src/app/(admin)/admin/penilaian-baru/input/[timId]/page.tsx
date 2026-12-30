@@ -16,13 +16,12 @@ import MasukanSuaraJuri from "./MasukanSuaraJuri";
 import Link from "next/link";
 import { labelGugur } from "@/lib/gugurTim";
 
-export default async function InputNilaiPage({
-  params,
-  searchParams,
-}: {
-  params: { timId: string };
-  searchParams?: { juri?: string; kategori?: string };
+export default async function InputNilaiPage(props: {
+  params: Promise<{ timId: string }>;
+  searchParams?: Promise<{ juri?: string; kategori?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   await wajibAksesHalaman("/admin/penilaian-baru/input/[timId]");
   const timParam = await findTimByNoUrutParam(params.timId);
   if (!timParam) return notFound();

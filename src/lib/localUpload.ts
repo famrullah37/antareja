@@ -12,7 +12,7 @@ const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads")
 // dibatasi ke nama polos supaya tidak bisa keluar dari UPLOAD_DIR.
 function uploadPath(name: string) {
   if (!/^[a-zA-Z0-9_-]+\.[a-z0-9]+$/.test(name)) throw new Error(`Nama file tidak valid: ${name}`);
-  return path.join(UPLOAD_DIR, name);
+  return path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, name);
 }
 
 export async function saveUploadFile(name: string, buffer: Buffer) {
@@ -27,7 +27,7 @@ export async function saveUploadFile(name: string, buffer: Buffer) {
 
 export async function readUploadFile(name: string) {
   try {
-    return await readFile(uploadPath(name));
+    return await readFile(/*turbopackIgnore: true*/ uploadPath(name));
   } catch {
     return null;
   }

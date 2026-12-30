@@ -6,9 +6,8 @@ import { notFound, redirect } from "next/navigation";
 import { isUuid, timSlug } from "@/lib/timSlug";
 import DisplayAnggota from "./components/Form";
 
-export default async function EditAnggota({
-  params,
-}: Readonly<{ params: { posisi: string; id: string } }>) {
+export default async function EditAnggota(props: { params: Promise<{ posisi: string; id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/tim/[id]/[posisi]");
   const tim = await findTimByParam(params.id);
   if (!tim) return notFound();

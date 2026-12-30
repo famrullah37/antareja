@@ -16,7 +16,8 @@ export const metadata: Metadata = {
     "Galeri foto resmi LPKBB Antareja 2026 di SMK Telkom Malang: dokumentasi aksi tim paskibra peserta. Foto gratis bisa langsung diunduh, foto premium resolusi penuh.",
 };
 
-export default async function GaleriPage({ searchParams }: { searchParams?: { tim?: string } }) {
+export default async function GaleriPage(props: { searchParams?: Promise<{ tim?: string }> }) {
+  const searchParams = await props.searchParams;
   const [albums, fotos, konfig] = await Promise.all([
     findAlbums({ statusPublish: true }),
     // Album juga harus dipublish — foto otomatis berstatus publish saat upload,

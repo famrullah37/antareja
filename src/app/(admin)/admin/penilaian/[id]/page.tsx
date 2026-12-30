@@ -6,7 +6,8 @@ import { notFound, redirect } from "next/navigation";
 import { findTims } from "@/queries/tim.query";
 import PenilaianForm from "./components/Form";
 
-export default async function UserEdit({ params }: { params: { id: string } }) {
+export default async function UserEdit(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/penilaian/[id]");
   if (params.id === "new") {
     const trygetTims = await findTims({ penilaian: null });

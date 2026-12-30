@@ -11,7 +11,8 @@ import FotoUploadClient from "./FotoUploadClient";
 // Daftar foto yang sudah di-upload. Fotografer hanya melihat fotonya sendiri:
 // foto dengan fotograferId = dia, atau foto tanpa fotografer di album miliknya
 // (aturan pemilik yang sama dengan bagi hasil).
-export default async function FotoUploadPage({ searchParams }: { searchParams: { album?: string } }) {
+export default async function FotoUploadPage(props: { searchParams: Promise<{ album?: string }> }) {
+  const searchParams = await props.searchParams;
   await wajibAksesHalaman("/admin/galeri/foto");
   const session = await getServerSession();
   const role = session?.user?.role;

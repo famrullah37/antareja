@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { H1 } from "@/app/components/global/Text";
 import BeritaForm from "../components/BeritaForm";
 
-export default async function BeritaEdit({ params }: { params: { id: string } }) {
+export default async function BeritaEdit(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/berita/[id]");
   if (params.id === "new") {
     return (

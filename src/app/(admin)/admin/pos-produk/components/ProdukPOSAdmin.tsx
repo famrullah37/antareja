@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import {
   createProdukPOS,
   deleteProdukPOS,
@@ -253,7 +254,7 @@ export default function ProdukPOSAdmin({ produk }: { produk: Produk[] }) {
     const r = await createProdukPOS(data);
     if (r.success) {
       toast.success("Produk ditambahkan", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setTambah(false);
     } else toast.error(r.message ?? "Gagal menambahkan", { id: toastId });
   }

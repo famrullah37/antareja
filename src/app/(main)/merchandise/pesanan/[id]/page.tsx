@@ -44,13 +44,12 @@ const STATUS: Record<string, { label: string; ket: string; cls: string }> = {
   BATAL: { label: "Dibatalkan", ket: "Pesanan ini dibatalkan.", cls: "bg-neutral-100 border-neutral-200 text-neutral-700" },
 };
 
-export default async function PesananMerchPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { t?: string };
+export default async function PesananMerchPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   await kedaluwarsakanPesananReady();
   const p = await prisma.pesananMerch.findUnique({ where: { id: params.id } });
   if (!p || !tokenCocok(p.aksesToken, searchParams.t)) notFound();

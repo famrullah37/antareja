@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { createSesiUjiCoba, setBatasUjiCoba } from "@/actions/UjiCoba";
 import { toWibDatetimeLocal } from "@/lib/ujiCoba";
 import { useRouter } from "next-nprogress-bar";
@@ -21,7 +22,7 @@ export default function PengaturanUjiCoba({ batas }: { batas: Date | null }) {
     setLoading(false);
     if (result.success) {
       toast.success("Sesi ditambahkan", { id: toastId });
-      sesiRef.current?.reset();
+      kosongkanForm(sesiRef.current);
       router.refresh();
     } else {
       toast.error(result.message ?? "Gagal menambah sesi", { id: toastId });

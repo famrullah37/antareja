@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { kirimSaran } from "@/actions/Saran";
 import { KATEGORI_SARAN, SARAN_MAKS, SARAN_MIN } from "@/lib/saranTim";
 import { useRef, useState } from "react";
@@ -23,7 +24,7 @@ export default function SaranForm() {
         return;
       }
       toast.success("Terima kasih! Masukanmu sudah terkirim ke panitia.");
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setRating(0);
       setPanjang(0);
     } catch {

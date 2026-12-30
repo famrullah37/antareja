@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { addKasTransaksi } from "@/actions/Kas";
@@ -94,7 +95,7 @@ export default function LaporanKasClient({ data }: { data: KasData }) {
     setSubmitting(false);
     if (result.success) {
       toast.success("Transaksi disimpan", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setQtyInput("");
       setHargaInput("");
       router.refresh();

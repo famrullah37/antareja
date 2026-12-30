@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { createRuangan, deleteRuangan, updateRuangan } from "@/actions/Basecamp";
 import cn from "@/lib/clsx";
 import { useRouter } from "next-nprogress-bar";
@@ -134,7 +135,7 @@ export default function KelolaRuangan({ ruangan }: { ruangan: Ruangan[] }) {
         <form
           ref={formRef}
           action={async (data) => {
-            if (await jalankan(() => createRuangan(data), "Ruangan ditambahkan")) formRef.current?.reset();
+            if (await jalankan(() => createRuangan(data), "Ruangan ditambahkan")) kosongkanForm(formRef.current);
           }}
           className="flex flex-wrap items-center gap-2"
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import {
   createMerchandise,
   deleteMerchandise,
@@ -242,7 +243,7 @@ export default function ProdukMerch({ produk }: { produk: Produk[] }) {
     const r = await createMerchandise(data);
     if (r.success) {
       toast.success("Produk ditambahkan", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
     } else toast.error(r.message ?? "Gagal menambahkan produk", { id: toastId });
   }
 

@@ -6,7 +6,8 @@ import Image from "next/image";
 import AutoDownload from "./AutoDownload";
 import { toDownloadUrl } from "@/lib/downloadUrl";
 
-export default async function DownloadPage({ params }: { params: { id: string } }) {
+export default async function DownloadPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const transaksi = await prisma.transaksiFoto.findUnique({
     where: { id: params.id },
   });

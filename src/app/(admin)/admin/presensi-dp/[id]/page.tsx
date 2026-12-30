@@ -8,7 +8,8 @@ import { posisiPresensi, statusAnggota } from "@/lib/presensiDp";
 import { notFound, redirect } from "next/navigation";
 import PresensiTim from "./components/PresensiTim";
 
-export default async function PresensiDPTimPage({ params }: { params: { id: string } }) {
+export default async function PresensiDPTimPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/presensi-dp/[id]");
   const t = await findTimByParam(params.id);
   if (!t) return notFound();

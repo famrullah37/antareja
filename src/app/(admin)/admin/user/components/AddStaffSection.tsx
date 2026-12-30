@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { createStaffUser } from "@/actions/User";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ export default function AddStaffSection() {
     const result = await createStaffUser(data);
     if (result.success) {
       toast.success("Staff berhasil ditambahkan!", { id: toastId });
-      (document.getElementById("staff-form") as HTMLFormElement)?.reset();
+      kosongkanForm(document.getElementById("staff-form") as HTMLFormElement | null);
     } else {
       toast.error(result.message ?? "Gagal menambahkan staff", { id: toastId });
     }

@@ -13,6 +13,8 @@ const version = /^\d+$/.test(jumlahCommit) ? `${mayor}.${minor}.${jumlahCommit}`
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Dimuat langsung dari node_modules: font standarnya dibaca dari folder paketnya sendiri.
+  serverExternalPackages: ["pdfkit"],
   // Versi aplikasi yang tampil di sidebar admin (lihat src/lib/versiAplikasi.ts).
   // GIT_SHA dikirim sebagai build-arg dari deploy.sh / GitHub Actions, karena
   // folder .git tidak ikut masuk ke Docker build (.dockerignore).
@@ -30,6 +32,10 @@ const nextConfig = {
       // di bawah cap masing-masing.
       bodySizeLimit: "20mb",
     },
+    // Halaman yang lewat src/proxy.ts (/admin, /dashboard) punya batas body sendiri,
+    // bawaannya 10mb dan sisanya DIPOTONG. Harus di atas bodySizeLimit supaya upload
+    // besar tetap utuh dan yang terlalu besar ditolak dengan pesan yang jelas.
+    proxyClientMaxBodySize: "22mb",
   },
   images: {
     remotePatterns: [

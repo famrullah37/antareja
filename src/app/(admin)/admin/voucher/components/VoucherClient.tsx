@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import {
   buatVoucher,
   buatVoucherMassal,
@@ -145,7 +146,7 @@ function FormVoucherUmum() {
       return;
     }
     toast.success(r.message ?? "Voucher dibuat");
-    formRef.current?.reset();
+    kosongkanForm(formRef.current);
     setIsian({});
     router.refresh();
   }
@@ -155,7 +156,7 @@ function FormVoucherUmum() {
       ref={formRef}
       action={kirim}
       onChange={(e) => {
-        const el = e.target as HTMLInputElement;
+        const el = e.target as unknown as HTMLInputElement;
         if (el.name) setIsian((s) => ({ ...s, [el.name]: el.value }));
       }}
       className="bg-white rounded-2xl border border-neutral-200 p-6 grid grid-cols-1 sm:grid-cols-3 gap-4"

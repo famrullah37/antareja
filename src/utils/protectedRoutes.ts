@@ -7,7 +7,7 @@ export interface ProtectedRoutes {
   group: string;
 }
 
-// Hak akses sebenarnya ditegakkan di src/middleware.ts — roles di sini hanya
+// Hak akses sebenarnya ditegakkan di src/proxy.ts — roles di sini hanya
 // menentukan menu yang tampil; keduanya harus diubah bersamaan.
 export const protectedRoutes: ProtectedRoutes[] = [
   // Utama

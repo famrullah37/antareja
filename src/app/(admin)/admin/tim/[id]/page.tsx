@@ -9,7 +9,8 @@ import { isUuid, timSlug } from "@/lib/timSlug";
 import prisma from "@/lib/prisma";
 import StatusGugurTim from "../../components/StatusGugurTim";
 
-export default async function TimEdit({ params }: { params: { id: string } }) {
+export default async function TimEdit(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/tim/[id]");
   const tim = await findTimByParam(params.id);
   if (!tim) return notFound();

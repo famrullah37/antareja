@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { createSponsorForm } from "@/actions/Sponsor";
 import { useRouter } from "next-nprogress-bar";
 import { useRef, useState } from "react";
@@ -24,7 +25,7 @@ export default function SponsorForm() {
     setLoading(false);
     if (result.success) {
       toast.success("Sponsor berhasil ditambahkan", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setPreview(null);
       router.refresh();
     } else {

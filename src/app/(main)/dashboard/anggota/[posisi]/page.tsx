@@ -5,9 +5,8 @@ import { Anggota, Posisi, Tim } from "@prisma/client";
 import { redirect } from "next/navigation";
 import EditAnggotaForm from "./components/Form";
 
-export default async function EditAnggota({
-  params,
-}: Readonly<{ params: { posisi: string } }>) {
+export default async function EditAnggota(props: { params: Promise<{ posisi: string }> }) {
+  const params = await props.params;
   if (Object.keys(Posisi).indexOf(params.posisi.toUpperCase()) === -1)
     return redirect("/dashboard");
 

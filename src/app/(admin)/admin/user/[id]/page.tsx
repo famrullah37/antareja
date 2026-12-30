@@ -5,7 +5,8 @@ import { makeSlug, isUuid } from "@/lib/timSlug";
 import { notFound, redirect } from "next/navigation";
 import UserForm from "./components/Form";
 
-export default async function UserEdit({ params }: { params: { id: string } }) {
+export default async function UserEdit(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/user/[id]");
   if (params.id === "new") return <UserForm />;
 

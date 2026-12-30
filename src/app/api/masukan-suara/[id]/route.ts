@@ -27,7 +27,8 @@ function namaFile(bagian: string[], mime: string) {
 // Memutar masukan suara juri. Yang boleh mendengar: Admin/Sie Lomba, juri
 // pemilik rekaman, dan tim yang dinilai — tim boleh walau nilai belum dipublish
 // (rekaman tidak memuat angka nilai; panitia ingin masukan sampai lebih cepat).
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params;
   const session = await getServerSession();
   if (!session?.user) return new Response("Tidak diizinkan", { status: 401 });
 

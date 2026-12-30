@@ -16,7 +16,8 @@ async function getBerita(slug: string) {
   return berita?.publish ? berita : null;
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const berita = await getBerita(params.slug);
   if (!berita) return { title: "Berita tidak ditemukan" };
   const description = berita.ringkasan ?? berita.konten.slice(0, 160);
@@ -46,7 +47,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function BeritaDetailPage({ params }: { params: { slug: string } }) {
+export default async function BeritaDetailPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const berita = await getBerita(params.slug);
   if (!berita) return notFound();
 

@@ -7,11 +7,10 @@ import { biayaPendaftaran } from "@/actions/pembayaran";
 import { isUuid, timSlug } from "@/lib/timSlug";
 import prisma from "@/lib/prisma";
 
-export default async function PembayaranEdit({
-  params,
-}: {
-  params: { id: string };
+export default async function PembayaranEdit(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   await wajibAksesHalaman("/admin/pembayaran/[id]");
   const found = await findTimByParam(params.id);
   if (!found) return notFound();

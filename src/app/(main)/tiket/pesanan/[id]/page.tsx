@@ -29,13 +29,12 @@ const STATUS: Record<string, { label: string; cls: string; ket: string }> = {
 
 const rupiah = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 
-export default async function PesananTiketPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { t?: string };
+export default async function PesananTiketPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const sah = cekTandaPesanan(params.id, searchParams.t);
   const tr = sah
     ? await prisma.transaksiTiket.findUnique({ where: { id: params.id }, include: { tiket: true } })

@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { hapusDokumenPeserta, uploadDokumenPeserta } from "@/actions/DokumenPeserta";
 import {
   DOKUMEN_JENIS,
@@ -26,7 +27,7 @@ function SlotDokumen({ dokumenKey, label, dokumen }: { dokumenKey: DokumenKey; l
     setBusy(false);
     if (result.success) {
       toast.success(result.message, { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       router.refresh();
     } else toast.error(result.message, { id: toastId });
   }

@@ -1,5 +1,6 @@
 import cn from "@/lib/clsx";
 import type { Metadata, Viewport } from "next";
+import JagaIsianForm from "./components/wrapper/JagaIsianForm";
 import ProgressbarProvider from "./components/wrapper/ProgressbarProvider";
 import SessionProvider from "./components/wrapper/SessionProvider";
 import ToasterProvider from "./components/wrapper/ToasterProvider";
@@ -76,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className="scroll-smooth">
+    <html lang="id" className="scroll-smooth" data-scroll-behavior="smooth">
       <body className={cn(basierFont.className + " relative")}>
         <script
           type="application/ld+json"
@@ -85,6 +86,7 @@ export default function RootLayout({
         />
         <SessionProvider>
           <ToasterProvider />
+          <JagaIsianForm />
           <ProgressbarProvider>{children}</ProgressbarProvider>
         </SessionProvider>
       </body>

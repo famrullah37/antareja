@@ -4,7 +4,8 @@ import { getKonfigUmum } from "@/queries/konfigUmum.query";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { key: string } }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ key: string }> }) {
+  const params = await ctx.params;
   if (!isDokumenKey(params.key)) return new Response("Tidak ditemukan", { status: 404 });
 
   const konfig = await getKonfigUmum();

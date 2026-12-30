@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { batalkanKuitansiManual, terbitkanKuitansiManual, unduhKuitansiManual } from "@/actions/KuitansiManual";
 import { KATEGORI_KAS_PEMASUKAN, METODE_KUITANSI_MANUAL } from "@/lib/kuitansiManual";
 import { saveBase64File } from "@/lib/saveFile";
@@ -48,7 +49,7 @@ function FormKuitansi() {
       }
       saveBase64File(r.base64, r.filename ?? "Kuitansi.pdf", "application/pdf");
       toast.success("Kuitansi diterbitkan & diunduh", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setCatatKas(false);
       router.refresh();
     } catch {

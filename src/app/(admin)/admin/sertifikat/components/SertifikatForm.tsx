@@ -1,5 +1,6 @@
 "use client";
 
+import { kosongkanForm } from "@/lib/kosongkanForm";
 import { addSertifikat, removeSertifikat, removeAllSertifikatTim } from "@/actions/Sertifikat";
 import Image from "next/image";
 import { useRouter } from "next-nprogress-bar";
@@ -40,7 +41,7 @@ export default function SertifikatForm({ tim, sertifikats, juaraLabel }: Props) 
     setLoading(false);
     if (result.success) {
       toast.success("Sertifikat disimpan!", { id: toastId });
-      formRef.current?.reset();
+      kosongkanForm(formRef.current);
       setPreviews([]);
       setOpen(false);
       router.refresh();
