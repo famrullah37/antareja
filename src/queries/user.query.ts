@@ -8,11 +8,31 @@ export async function createUser(data: Prisma.UserCreateInput) {
   return createdUser;
 }
 
+// Kolom User yang boleh sampai ke browser. JANGAN tambahkan password, token,
+// atau resetToken: props komponen klien terbaca di page source, walau tidak
+// ditampilkan. Hindari juga `include: { user: true }` — pakai select seperlunya.
+export const USER_AMAN_SELECT = {
+  id: true,
+  nama: true,
+  email: true,
+  role: true,
+  verified: true,
+  verifyTokenSentAt: true,
+} satisfies Prisma.UserSelect;
+
+export type UserAman = Prisma.UserGetPayload<{ select: typeof USER_AMAN_SELECT }>;
+
 export async function findUsers(where?: Prisma.UserWhereInput) {
-  const users = await prisma.user.findMany({ where });
+  const users = await prisma.user.findMany({ where, select: USER_AMAN_SELECT });
   return users;
 }
 
+export async function findUserAman(where: Prisma.UserWhereUniqueInput) {
+  return prisma.user.findUnique({ where, select: USER_AMAN_SELECT });
+}
+
+// Baris lengkap TERMASUK hash password — hanya untuk logika server (login,
+// verifikasi). Untuk data yang diteruskan ke komponen klien pakai findUserAman.
 export async function findUser(where: Prisma.UserWhereUniqueInput) {
   const user = await prisma.user.findUnique({ where });
   return user;

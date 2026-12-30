@@ -7,6 +7,7 @@ import TiketForm from "./components/TiketForm";
 import KonfigPembayaranForm from "./components/KonfigPembayaranForm";
 import StatusTiketWajibTim, { type BarisStatusTiketTim } from "./components/StatusTiketWajibTim";
 import prisma from "@/lib/prisma";
+import { getServerSession } from "@/lib/next-auth";
 import { statusGabungan, statusPerJenis } from "@/lib/tiketWajib";
 
 // Rekap per tim: berapa tiket wajib (khususTim) yang sudah lunas / masih
@@ -41,10 +42,11 @@ async function rekapTiketWajibTim(tiketWajibIds: string[]): Promise<BarisStatusT
 }
 
 export default async function AdminTiketPage() {
-  const [tikets, transaksis, konfig] = await Promise.all([
+  const [tikets, transaksis, konfig, session] = await Promise.all([
     findTikets(),
     findTransaksiTikets(),
     findKonfigTiket(),
+    getServerSession(),
   ]);
   const tiketWajibIds = tikets.filter((t) => t.khususTim).map((t) => t.id);
   const adaTiketWajib = tiketWajibIds.length > 0;
@@ -56,7 +58,7 @@ export default async function AdminTiketPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <TiketForm />
-        <KonfigPembayaranForm konfig={konfig} />
+        <KonfigPembayaranForm konfig={konfig} bolehUbah={session?.user?.role === "ADMIN"} />
       </div>
 
       <div>

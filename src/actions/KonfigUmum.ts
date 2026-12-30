@@ -1,11 +1,12 @@
 "use server";
 
 import { getServerSession } from "@/lib/next-auth";
-import { upsertKonfigUmum, type TimelineItem } from "@/queries/konfigUmum.query";
+import { getKonfigUmum, upsertKonfigUmum, type TimelineItem } from "@/queries/konfigUmum.query";
 import { revalidatePath } from "next/cache";
 import { parseWibDatetimeLocal } from "@/lib/datetime";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { isHttpUrl } from "@/lib/safeUrl";
+import { catatPerubahanRekening } from "@/lib/rekeningLog";
 import { imageUploader, validateUploadFile } from "./fileUploader";
 import { saveUploadFile } from "@/lib/localUpload";
 
@@ -128,6 +129,7 @@ export async function saveKonfigUmum(data: FormData) {
   }
 
   try {
+    const lama = await getKonfigUmum();
     await upsertKonfigUmum({
       countdownTarget,
       countdownAktif,
@@ -143,6 +145,7 @@ export async function saveKonfigUmum(data: FormData) {
       ...(juklakUrl ? { juklakUrl } : {}),
       ...(bendaharaTtdUrl ? { bendaharaTtdUrl } : {}),
     });
+    await catatPerubahanRekening("Rekening pendaftaran", "/admin/pengaturan", lama, { bankNama, bankNoRek, bankAtasNama });
     revalidatePath("/", "layout");
     return { success: true };
   } catch {

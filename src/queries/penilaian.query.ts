@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 
 export async function findPenilaians(where?: Prisma.PenilaianWhereInput) {
   const penilaians = await prisma.penilaian.findMany({
-    include: { tim: true, user: true },
+    include: { tim: true, user: { select: { nama: true, email: true } } },
     where,
   });
   return penilaians;

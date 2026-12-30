@@ -1,4 +1,4 @@
-import { findUser } from "@/queries/user.query";
+import { findUserAman } from "@/queries/user.query";
 import { resolveUserId } from "@/queries/slug.query";
 import { makeSlug, isUuid } from "@/lib/timSlug";
 import { notFound, redirect } from "next/navigation";
@@ -8,7 +8,7 @@ export default async function UserEdit({ params }: { params: { id: string } }) {
   if (params.id === "new") return <UserForm />;
 
   const id = await resolveUserId(params.id);
-  const user = id ? await findUser({ id }) : null;
+  const user = id ? await findUserAman({ id }) : null;
   if (!user) return notFound();
 
   // URL kanonis = slug; UUID mentah dari link/bookmark lama dirapikan otomatis.

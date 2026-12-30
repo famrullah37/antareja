@@ -8,9 +8,11 @@ import { sendMailTo } from "@/lib/mailer";
 import QRCode from "qrcode";
 import { buildDynamicQrisImage, decodeQrisFromImage } from "@/lib/qris";
 import { catatLog } from "@/lib/activityLog";
+import { catatPerubahanRekening } from "@/lib/rekeningLog";
 import { awalanDariKodePendek, kodeTiketPendek, labelBundling, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
 
-// Pengaturan tiket (master, harga, bundling, rekening/QRIS): ADMIN & BENDAHARA.
+// Pengaturan tiket (master, harga, bundling): ADMIN & BENDAHARA.
+// Rekening & gambar QRIS hanya boleh diganti ADMIN — dicek di saveKonfigTiket.
 async function requireAdmin() {
   const session = await getServerSession();
   if (!["ADMIN", "BENDAHARA"].includes(session?.user?.role ?? "")) throw new Error("Forbidden");
@@ -216,7 +218,10 @@ export async function setPembeliTiket(id: string, pembeli: PembeliTiket, jumlahP
 }
 
 export async function saveKonfigTiket(data: FormData) {
-  await requireAdmin();
+  const session = await getServerSession();
+  if (session?.user?.role !== "ADMIN") {
+    return { success: false, message: "Hanya Admin yang boleh mengganti rekening dan QRIS" };
+  }
   const bankNama = data.get("bankNama") as string;
   const bankNoRek = data.get("bankNoRek") as string;
   const bankAtasNama = data.get("bankAtasNama") as string;
@@ -238,7 +243,12 @@ export async function saveKonfigTiket(data: FormData) {
       update.qrisPayload = payload;
       qrisTerbaca = !!payload;
     }
+    const lama = await findKonfigTiket();
     await upsertKonfigTiket(update);
+    // QRIS & rekening ini dipakai tiket, voting, foto, merchandise & makanan.
+    await catatPerubahanRekening("QRIS & rekening tiket", "/admin/tiket", lama, {
+      bankNama, bankNoRek, bankAtasNama, qrisUrl: update.qrisUrl,
+    });
     revalidatePath("/admin/tiket");
     revalidatePath("/tiket");
     revalidatePath("/galeri");

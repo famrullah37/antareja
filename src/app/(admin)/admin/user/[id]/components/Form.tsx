@@ -1,6 +1,6 @@
 "use client";
 
-import { User } from "@prisma/client";
+import type { UserAman } from "@/queries/user.query";
 import TextField from "@/app/components/global/Input";
 import SubmitButton from "@/app/components/global/SubmitButton";
 import Select from "react-select";
@@ -13,7 +13,7 @@ export default function UserForm({
   edit,
   id,
 }: {
-  data?: User;
+  data?: UserAman;
   edit?: boolean;
   id?: string;
 }) {

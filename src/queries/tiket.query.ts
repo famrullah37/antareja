@@ -29,7 +29,7 @@ export async function findTransaksiTikets(
 ) {
   return prisma.transaksiTiket.findMany({
     where,
-    include: { tiket: true, user: true, qrTikets: true },
+    include: { tiket: true, user: { select: { nama: true, email: true } }, qrTikets: true },
     orderBy: { createdAt: "desc" },
   });
 }

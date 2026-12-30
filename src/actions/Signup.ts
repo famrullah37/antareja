@@ -1,6 +1,7 @@
 "use server";
 import { batasiAksi } from "@/lib/rateLimit";
 
+import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 import { generateHash } from "@/lib/hash";
 import { sendMailTo } from "@/lib/mailer";
 import { createUser, findUserByEmail, normalizeEmail, updateUser } from "@/queries/user.query";
@@ -25,6 +26,10 @@ export default async function signUp(data: FormData) {
   }
   if (nama.trim().length === 0 || nama.length > 100) {
     return { success: false, message: "Nama tidak valid (maks. 100 karakter)" };
+  }
+
+  if (pakaiAwalanEnkripsi(nama, email)) {
+    return { success: false, message: "Nama/email mengandung teks yang tidak diizinkan" };
   }
 
   // Email yang sudah ada selalu ditolak, termasuk yang belum diverifikasi —

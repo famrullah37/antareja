@@ -68,7 +68,7 @@ export async function findTransaksiFotos(
 ) {
   return prisma.transaksiFoto.findMany({
     where,
-    include: { user: true },
+    include: { user: { select: { nama: true, email: true } } },
     orderBy: { createdAt: "desc" },
   });
 }

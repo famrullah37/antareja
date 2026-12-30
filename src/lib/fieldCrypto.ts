@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "crypto";
+import { AWALAN_ENKRIPSI } from "./validasi";
 
 // Enkripsi per kolom untuk data pribadi (no. HP, NISN, email anggota, no.
 // pelatih) dengan AES-256-GCM. Database hanya berisi teks "enc:v1:...", jadi
@@ -13,8 +14,9 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "crypt
 // `openssl rand -base64 32`). Kalau kunci hilang, data terenkripsi TIDAK bisa
 // dikembalikan — simpan cadangannya di luar server.
 
-const PREFIX = "enc:v1:";
+const PREFIX = AWALAN_ENKRIPSI;
 let warned = false;
+let warnedRusak = false;
 
 function getKey() {
   const raw = process.env.DATA_ENCRYPTION_KEY;
@@ -50,6 +52,10 @@ export function encryptField(value: string, deterministic = false): string {
   return PREFIX + Buffer.concat([iv, tag, ct]).toString("base64");
 }
 
+// Nilai yang tidak bisa didekripsi (kunci berbeda, data rusak, atau teks biasa
+// yang kebetulan berawalan "enc:v1:") dikembalikan apa adanya, bukan melempar
+// error — satu baris rusak dulu membuat seluruh halaman daftar gagal dibuka.
+// Teks aslinya dipertahankan supaya simpan ulang tidak menimpa data terenkripsi.
 export function decryptField(value: string): string {
   if (!isEncrypted(value)) return value;
   const key = getKey();
@@ -57,10 +63,18 @@ export function decryptField(value: string): string {
     console.error("Data terenkripsi ditemukan tapi DATA_ENCRYPTION_KEY tidak di-set.");
     return value;
   }
-  const buf = Buffer.from(value.slice(PREFIX.length), "base64");
-  const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(0, 12));
-  decipher.setAuthTag(buf.subarray(12, 28));
-  return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString("utf8");
+  try {
+    const buf = Buffer.from(value.slice(PREFIX.length), "base64");
+    const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(0, 12), { authTagLength: 16 });
+    decipher.setAuthTag(buf.subarray(12, 28));
+    return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString("utf8");
+  } catch {
+    if (!warnedRusak) {
+      console.error("Ada data berawalan enc:v1: yang tidak bisa didekripsi — periksa DATA_ENCRYPTION_KEY atau baris yang rusak.");
+      warnedRusak = true;
+    }
+    return value;
+  }
 }
 
 // Kolom terenkripsi per model Prisma. true = deterministik.

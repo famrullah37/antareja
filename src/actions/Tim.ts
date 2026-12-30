@@ -9,6 +9,7 @@ import prisma from "@/lib/prisma";
 import { compressPhoto, imageUploader, validateUploadFile } from "./fileUploader";
 import { buildFormulirPdf } from "@/lib/formulir";
 import { buildDataTimWorkbook } from "@/lib/exportTim";
+import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 import { timSlug } from "@/lib/timSlug";
 import { catatLog } from "@/lib/activityLog";
 import { ringkasTimDihapus, tandaiKasTimDihapus } from "@/lib/hapusTim";
@@ -100,6 +101,8 @@ export async function updateNamaTim(id: string, formData: FormData) {
   if (!nama_tim) return { success: false, message: "Nama tim tidak boleh kosong" };
   if (nama_tim.length > 100)
     return { success: false, message: "Nama tim maksimal 100 karakter" };
+  if (pakaiAwalanEnkripsi(nama_tim))
+    return { success: false, message: "Nama tim mengandung teks yang tidak diizinkan" };
 
   try {
     await updateTim({ id }, { nama_tim });

@@ -1,7 +1,7 @@
 "use client";
 
 import { deleteUserForm, kirimUlangVerifikasiAdmin, updateRoleUser } from "@/actions/User";
-import { User } from "@prisma/client";
+import type { UserAman } from "@/queries/user.query";
 import { useRouter } from "next-nprogress-bar";
 import { useState } from "react";
 import { FaRegTrashCan } from "react-icons/fa6";
@@ -22,7 +22,7 @@ const ROLE_COLORS: Record<string, string> = {
 
 const PAGE_SIZE = 10;
 
-export default function TimTable({ data }: { data: User[] }) {
+export default function TimTable({ data }: { data: UserAman[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);

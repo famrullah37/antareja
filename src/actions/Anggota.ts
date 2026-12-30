@@ -12,6 +12,7 @@ import { Kelas, Posisi, Prisma } from "@prisma/client";
 import { compressPhoto, imageUploader, validateUploadFile } from "./fileUploader";
 import { revalidatePath } from "next/cache";
 import { isHttpUrl } from "@/lib/safeUrl";
+import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 
 export async function upsertAnggotaForm(
   data: FormData,
@@ -32,6 +33,8 @@ export async function upsertAnggotaForm(
   const nisn = data.get("nisn") as string | undefined;
   const foto = data.get("foto") as File;
   const kelas = data.get("kelas") as Kelas | undefined;
+  if (pakaiAwalanEnkripsi(nama, email, telp, nisn))
+    return { success: false, message: "Data anggota mengandung teks yang tidak diizinkan" };
   // null (bukan undefined) supaya link yang dikosongkan benar-benar terhapus saat update.
   const link_ig = ((data.get("link_ig") as string) || "").trim() || null;
   if (link_ig && !isHttpUrl(link_ig)) return { success: false, message: "Link Instagram harus diawali https://" };

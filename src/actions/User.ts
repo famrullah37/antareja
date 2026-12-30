@@ -5,6 +5,7 @@ import { generateHash, validateHash } from "@/lib/hash";
 import { createUser, findUserByEmail, normalizeEmail, updateUser } from "@/queries/user.query";
 import { Role } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 import { getServerSession } from "@/lib/next-auth";
 import { sendMailTo } from "@/lib/mailer";
 import { verifyEmailTemplate } from "@/utils/emailTemplate";
@@ -114,7 +115,7 @@ export async function updateProfileUser(data: FormData) {
   const password = (data.get("password") as string) || undefined;
   const passwordLama = (data.get("passwordLama") as string) || "";
 
-  if (!nama || nama.length > 100) return { success: false, message: "Nama tidak valid" };
+  if (!nama || nama.length > 100 || pakaiAwalanEnkripsi(nama)) return { success: false, message: "Nama tidak valid" };
   if (password && (password.length < 8 || password.length > 72))
     return { success: false, message: "Password 8–72 karakter" };
   // Ganti password wajib menyertakan password lama — sesi yang tertinggal

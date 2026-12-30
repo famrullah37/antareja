@@ -1,6 +1,6 @@
 "use client";
 import { approvePayment } from "@/actions/pembayaran";
-import { TimWithRelations } from "@/types/entityRelations";
+import { TimPembayaranRingkas } from "@/types/entityRelations";
 import { useRouter } from "next-nprogress-bar";
 import { useEffect, useState } from "react";
 import DataTable, { TableColumn } from "react-data-table-component";
@@ -11,7 +11,7 @@ function formatRupiah(n: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(n);
 }
 
-export default function TimTable({ data }: { data: TimWithRelations[] }) {
+export default function TimTable({ data }: { data: TimPembayaranRingkas[] }) {
   const [loader, setLoader] = useState(true);
   // Tim yang sedang dikonfirmasi — tombolnya dinonaktifkan supaya tidak terklik
   // dua kali selama proses (kuitansi & email butuh beberapa detik).
@@ -32,7 +32,7 @@ export default function TimTable({ data }: { data: TimWithRelations[] }) {
     }
   }
 
-  const columns: TableColumn<TimWithRelations>[] = [
+  const columns: TableColumn<TimPembayaranRingkas>[] = [
     {
       name: "Nama tim",
       selector: (row) => row.nama_tim,

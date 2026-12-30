@@ -14,6 +14,21 @@ export async function findTims(where?: Prisma.TimWhereInput) {
   return tims;
 }
 
+// Daftar halaman Pembayaran (Bendahara): hanya kolom yang ditampilkan. Data
+// anggota (NISN, tanggal lahir, no. HP siswa) sengaja tidak ikut.
+export async function findTimsPembayaran() {
+  return prisma.tim.findMany({
+    select: {
+      id: true,
+      nama_tim: true,
+      asal_sekolah: true,
+      jenjang: true,
+      confirmed: true,
+      pembayaran: { select: { isDP: true, pelunasanBukti: true, kodeUnik: true, totalBayar: true } },
+    },
+  });
+}
+
 export async function findTim(
   where: Prisma.TimWhereUniqueInput,
   include?: Prisma.TimInclude

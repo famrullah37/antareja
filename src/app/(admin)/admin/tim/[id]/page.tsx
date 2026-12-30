@@ -17,7 +17,7 @@ export default async function TimEdit({ params }: { params: { id: string } }) {
 
   const [anggotas, timLengkap, status] = await Promise.all([
     findAnggotas({ timId: tim.id }),
-    findTim({ id: tim.id }, { anggotas: true, pembayaran: true, penilaian: true, user: true }),
+    findTim({ id: tim.id }, { anggotas: true, pembayaran: true, penilaian: true }),
     prisma.tim.findUnique({
       where: { id: tim.id },
       select: { presensiDP: { select: { id: true } }, penilaianBaru: { select: { published: true } } },

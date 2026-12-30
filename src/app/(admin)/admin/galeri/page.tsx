@@ -10,12 +10,14 @@ import TransaksiFotoTable from "./components/TransaksiFotoTable";
 import WatermarkFotoLama from "./components/WatermarkFotoLama";
 
 export default async function AdminGaleriPage() {
-  const [albums, transaksis, tanpaWatermark, fotografers, session, tims, gratisPerAlbum] = await Promise.all([
+  const session = await getServerSession();
+  const isAdmin = session?.user?.role === "ADMIN";
+  const [albums, transaksis, tanpaWatermark, fotografers, tims, gratisPerAlbum] = await Promise.all([
     findAlbums(),
-    findTransaksiFotos(),
+    // Data pembeli hanya untuk Admin — jangan dimuat sama sekali untuk Fotografer.
+    isAdmin ? findTransaksiFotos() : [],
     hitungFotoTanpaWatermark(),
     prisma.user.findMany({ where: { role: "FOTOGRAFER" }, select: { id: true, nama: true }, orderBy: { nama: "asc" } }),
-    getServerSession(),
     prisma.tim.findMany({ select: { id: true, nama_tim: true, asal_sekolah: true }, orderBy: { nama_tim: "asc" } }),
     // Foto yang ditandai gratis per album (album berbayar bisa berisi foto gratis).
     prisma.foto.groupBy({ by: ["albumId"], where: { gratis: true }, _count: { _all: true } }),
@@ -31,7 +33,7 @@ export default async function AdminGaleriPage() {
         albums={albums as any}
         fotografers={fotografers}
         tims={timOpsi}
-        isAdmin={session?.user?.role === "ADMIN"}
+        isAdmin={isAdmin}
         userId={session?.user?.id ?? null}
         jumlahGratis={jumlahGratis}
       />
@@ -39,12 +41,14 @@ export default async function AdminGaleriPage() {
         albums={albums as any}
         fotografers={fotografers}
         tims={timOpsi}
-        isAdmin={session?.user?.role === "ADMIN"}
+        isAdmin={isAdmin}
       />
-      <div>
-        <h2 className="text-xl font-semibold mb-3">Transaksi Pembelian Foto</h2>
-        <TransaksiFotoTable transaksis={transaksis as any} />
-      </div>
+      {isAdmin && (
+        <div>
+          <h2 className="text-xl font-semibold mb-3">Transaksi Pembelian Foto</h2>
+          <TransaksiFotoTable transaksis={transaksis as any} />
+        </div>
+      )}
     </div>
   );
 }

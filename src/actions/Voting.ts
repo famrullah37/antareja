@@ -10,6 +10,7 @@ import { buildDynamicQrisImage } from "@/lib/qris";
 import { parseWibDatetimeLocal } from "@/lib/datetime";
 import { findKonfigTiket } from "@/queries/tiket.query";
 import { catatLog } from "@/lib/activityLog";
+import { catatPerubahanRekening } from "@/lib/rekeningLog";
 import { sendMailTo } from "@/lib/mailer";
 import { notifPembayaranMasuk } from "@/lib/emailPembayaran";
 import { markVotingVerified } from "@/lib/votingVerifikasi";
@@ -110,7 +111,9 @@ export async function saveKonfigVoting(data: FormData) {
       tutupPada,
       kategoriList,
     };
+    const lama = await findKonfigVoting();
     await upsertKonfigVoting(update);
+    await catatPerubahanRekening("Rekening voting", "/admin/voting", lama, { bankNama, bankNoRek, bankAtasNama });
     revalidatePath("/admin/voting");
     revalidatePath("/vote");
     return { success: true };

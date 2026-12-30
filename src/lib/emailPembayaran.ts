@@ -138,6 +138,41 @@ export function notifPembayaranMasuk(n: NotifPembayaranMasuk) {
   kirimNotifPembayaran(n).catch((e) => console.error(`Gagal kirim notifikasi pembayaran ${n.jenis}:`, e));
 }
 
+export type NotifRekeningBerubah = {
+  jenis: string; // mis. "QRIS & rekening tiket"
+  pathAdmin: string;
+  oleh: string; // nama (role) yang mengubah
+  perubahan: { label: string; lama: string; baru: string }[];
+};
+
+// Peringatan ke semua Admin, Bendahara & email panitia saat rekening/QRIS tujuan
+// pembayaran diganti (lib/rekeningLog.ts). Tidak di-await, sama seperti di atas.
+export function notifRekeningBerubah(n: NotifRekeningBerubah) {
+  kirimNotifRekening(n).catch((e) => console.error("Gagal kirim notifikasi rekening berubah:", e));
+}
+
+async function kirimNotifRekening(n: NotifRekeningBerubah) {
+  const sel = (isi: string) => `<td style="padding:6px 8px;border:1px solid #ddd;word-break:break-all">${escapeHtml(isi)}</td>`;
+  await sendMailTo({
+    to: (await penerimaNotifPembayaran()).join(", "),
+    subject: `⚠️ ${n.jenis} diubah — LPKBB Antareja 2026`,
+    html: `
+      <div style="font-family:sans-serif;max-width:600px;margin:auto">
+        <h2 style="color:#F70048">Tujuan Pembayaran Diubah</h2>
+        <p><b>${escapeHtml(n.jenis)}</b> diubah oleh <b>${escapeHtml(n.oleh)}</b> pada ${formatTanggal(new Date())}.</p>
+        <table style="border-collapse:collapse;font-size:14px;width:100%">
+          <tr>${sel("Data")}${sel("Lama")}${sel("Baru")}</tr>
+          ${n.perubahan.map((p) => `<tr>${sel(p.label)}${sel(p.lama)}${sel(p.baru)}</tr>`).join("")}
+        </table>
+        <p style="background:#fff7ed;border-radius:8px;padding:12px">
+          Kalau perubahan ini <b>tidak dikenali</b>, segera kembalikan rekening/QRIS yang benar dan ganti password akun tersebut.
+        </p>
+        <p><a href="${siteConfig.url}${n.pathAdmin}" style="background:#F70048;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Periksa pengaturan</a></p>
+        <p style="font-size:12px;color:#aaa">Notifikasi otomatis LPKBB Antareja 2026</p>
+      </div>`,
+  });
+}
+
 async function kirimNotifPembayaran(n: NotifPembayaranMasuk) {
   const linkAdmin = `${siteConfig.url}${n.pathAdmin}`;
   const baris = (label: string, isi: string) =>

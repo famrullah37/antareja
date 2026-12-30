@@ -5,6 +5,7 @@ import { imageUploader, validateUploadFile, bufferBukti } from "./fileUploader";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "@/lib/next-auth";
 import prisma from "@/lib/prisma";
+import { pakaiAwalanEnkripsi } from "@/lib/validasi";
 import { biayaPendaftaran } from "./pembayaran";
 import { notifPembayaranMasuk } from "@/lib/emailPembayaran";
 import { cariVoucherSekolah, cekVoucher, hitungPotongan } from "@/lib/voucher";
@@ -114,6 +115,8 @@ export default async function submitFormRegistrasi(data: FormData) {
   if (!nama_tim || !official || !asal_sekolah || !no_official || !bank || !nama_rek)
     return { success: false, message: "Mohon lengkapi semua data" };
   if (!VALID_JENJANG.includes(jenjang)) return { success: false, message: "Jenjang tidak valid" };
+  if (pakaiAwalanEnkripsi(nama_tim, official, asal_sekolah, no_official, bank, nama_rek))
+    return { success: false, message: "Data pendaftaran mengandung teks yang tidak diizinkan" };
   if (!VALID_TIPE.includes(tipe_tim)) return { success: false, message: "Jumlah pasukan tidak valid" };
   if (!kodeUnik || !/^\d{3}$/.test(kodeUnik)) {
     return { success: false, message: "Kode pembayaran tidak valid, silakan pilih ulang jenjang & tipe pembayaran" };
