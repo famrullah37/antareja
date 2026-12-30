@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { deleteTiketAdmin, setPembeliTiket, tambahKuotaTiket, updateBundlingTiket, type PembeliTiket } from "@/actions/Tiket";
+import { deleteTiketAdmin, setPembeliTiket, tambahKuotaTiket, ubahHargaTiket, updateBundlingTiket, type PembeliTiket } from "@/actions/Tiket";
+import { MAKS_HARGA_TIKET } from "@/lib/tiket";
 import { Tiket } from "@prisma/client";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ function formatRupiah(n: number) {
   }).format(n);
 }
 
-export default function TiketMasterTable({ tikets }: { tikets: Tiket[] }) {
+export default function TiketMasterTable({ tikets, bolehUbahHarga }: { tikets: Tiket[]; bolehUbahHarga: boolean }) {
   const [editBundling, setEditBundling] = useState<string | null>(null);
 
   async function handleSaveBundling(data: FormData, id: string) {
@@ -23,6 +24,26 @@ export default function TiketMasterTable({ tikets }: { tikets: Tiket[] }) {
       toast.success("Bundling disimpan", { id: toastId });
       setEditBundling(null);
     } else toast.error("Gagal menyimpan bundling", { id: toastId });
+  }
+
+  const [editHarga, setEditHarga] = useState<string | null>(null);
+
+  async function handleUbahHarga(data: FormData, t: Tiket) {
+    const harga = Number(data.get("harga"));
+    if (harga === t.harga) return setEditHarga(null);
+    if (
+      !confirm(
+        `Ubah harga ${t.jenis} dari ${formatRupiah(t.harga)} menjadi ${formatRupiah(harga)}?\n\n` +
+          "Pesanan yang sudah masuk tetap memakai harga lama. Pembeli yang sedang mengisi form akan diminta memuat ulang halaman."
+      )
+    )
+      return;
+    const toastId = toast.loading("Mengubah harga...");
+    const result = await ubahHargaTiket(t.id, harga);
+    if (result.success) {
+      toast.success(`Harga ${t.jenis} menjadi ${formatRupiah(harga)}`, { id: toastId });
+      setEditHarga(null);
+    } else toast.error(result.message ?? "Gagal mengubah harga", { id: toastId });
   }
 
   const [editKuota, setEditKuota] = useState<string | null>(null);
@@ -87,7 +108,44 @@ export default function TiketMasterTable({ tikets }: { tikets: Tiket[] }) {
           {tikets.map((t) => (
             <tr key={t.id} className="bg-white">
               <td className="px-4 py-3 font-medium">{t.jenis}</td>
-              <td className="px-4 py-3">{formatRupiah(t.harga)}</td>
+              <td className="px-4 py-3">
+                {bolehUbahHarga && editHarga === t.id ? (
+                  <form action={(data) => handleUbahHarga(data, t)} className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-gray-500">Rp</span>
+                    <input
+                      name="harga"
+                      type="number"
+                      min={1}
+                      max={MAKS_HARGA_TIKET}
+                      step={1}
+                      required
+                      autoFocus
+                      defaultValue={t.harga}
+                      aria-label={`Harga baru ${t.jenis}`}
+                      className="border border-neutral-200 rounded-lg px-2 py-1 text-xs w-24"
+                    />
+                    <button type="submit" className="text-green-600 hover:underline text-xs">
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditHarga(null)}
+                      className="text-gray-500 hover:underline text-xs"
+                    >
+                      Batal
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span>{formatRupiah(t.harga)}</span>
+                    {bolehUbahHarga && (
+                      <button onClick={() => setEditHarga(t.id)} className="text-blue-500 hover:underline text-xs">
+                        Ubah harga
+                      </button>
+                    )}
+                  </div>
+                )}
+              </td>
               <td className="px-4 py-3">
                 {editKuota === t.id ? (
                   <form action={(data) => handleTambahKuota(data, t.id)} className="flex flex-wrap items-center gap-2">

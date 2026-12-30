@@ -132,7 +132,10 @@ export default function BeliTiketForm({
       );
       setSubmitted({ linkPesanan: result.linkPesanan, adaBukti: result.adaBukti });
     } else {
-      toast.error(result.message ?? "Gagal memproses pembelian", { id: toastId });
+      toast.error(result.message ?? "Gagal memproses pembelian", {
+        id: toastId,
+        ...(result.message?.includes("Harga tiket") ? { duration: 30000 } : {}),
+      });
       if (["sudah terpakai", "tidak valid", "kedaluwarsa"].some((m) => result.message?.includes(m))) await buatKodeBaru();
     }
   }
@@ -237,6 +240,7 @@ export default function BeliTiketForm({
       {selected && (
         <form action={handleSubmit} className="flex flex-col gap-4">
           <input type="hidden" name="tiketId" value={selected.id} />
+          <input type="hidden" name="hargaTampil" value={selected.harga} />
 
           <div className="bg-white rounded-2xl border border-gray-200 p-6 flex flex-col gap-4">
             <h3 className="font-semibold text-lg">Data Pemesan</h3>

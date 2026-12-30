@@ -2,6 +2,15 @@
 // Tidak berlaku untuk tiket wajib tim (jumlahnya ditetapkan admin) & POS loket.
 export const MAKS_TIKET_PER_PESANAN = 20;
 
+export const MAKS_HARGA_TIKET = 10_000_000;
+
+// Harga di layar pembeli/kasir sudah tidak sama dengan harga sekarang? Form mengirim
+// harga yang ditampilkan (hargaTampil) hanya untuk dicocokkan, bukan untuk dipakai
+// menghitung. Tanpa ini pembeli membayar nominal lama tapi tercatat harga baru.
+export function hargaBerubah(hargaTampil: unknown, hargaSekarang: number) {
+  return typeof hargaTampil === "string" && hargaTampil !== "" && Number(hargaTampil) !== hargaSekarang;
+}
+
 // Harga per tiket yang berlaku untuk transaksi ini: harga saat dibeli, bukan
 // harga master sekarang (yang bisa sudah diubah panitia).
 export function hargaTiketTransaksi(tr: { hargaSatuan: number | null; tiket: { harga: number } }) {

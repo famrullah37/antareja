@@ -65,7 +65,7 @@ export default async function AdminTiketPage() {
 
       <div>
         <h2 className="text-xl font-semibold mb-3">Master Tiket</h2>
-        <TiketMasterTable tikets={tikets} />
+        <TiketMasterTable tikets={tikets} bolehUbahHarga={session?.user?.role === "ADMIN"} />
       </div>
 
       {adaTiketWajib && (

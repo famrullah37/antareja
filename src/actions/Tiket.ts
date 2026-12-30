@@ -9,10 +9,11 @@ import QRCode from "qrcode";
 import { buildDynamicQrisImage, decodeQrisFromImage } from "@/lib/qris";
 import { catatLog } from "@/lib/activityLog";
 import { catatPerubahanRekening } from "@/lib/rekeningLog";
-import { awalanDariKodePendek, hargaTiketTransaksi, kodeTiketPendek, labelBundling, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
+import { awalanDariKodePendek, hargaBerubah, hargaTiketTransaksi, kodeTiketPendek, labelBundling, MAKS_HARGA_TIKET, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
 
-// Pengaturan tiket (master, harga, bundling): ADMIN & BENDAHARA.
-// Rekening & gambar QRIS hanya boleh diganti ADMIN — dicek di saveKonfigTiket.
+// Pengaturan tiket (master, bundling): ADMIN & BENDAHARA.
+// Rekening, gambar QRIS & harga tiket yang sudah dibuat hanya boleh diganti
+// ADMIN — dicek di saveKonfigTiket & ubahHargaTiket.
 async function requireAdmin() {
   const session = await getServerSession();
   if (!["ADMIN", "BENDAHARA"].includes(session?.user?.role ?? "")) throw new Error("Forbidden");
@@ -148,6 +149,38 @@ export async function tambahKuotaTiket(id: string, tambahan: number) {
     revalidatePath("/tiket");
     return { success: true };
   } catch {
+    return { success: false };
+  }
+}
+
+// Ubah harga tiket yang sudah dibuat — hanya berlaku untuk pembelian berikutnya.
+// Transaksi menyimpan harganya sendiri (hargaSatuan); yang belum punya dikunci ke
+// harga lama dulu supaya kas & kuitansinya tidak ikut berubah.
+export async function ubahHargaTiket(id: string, harga: number) {
+  const session = await getServerSession();
+  if (session?.user?.role !== "ADMIN") return { success: false, message: "Hanya Admin yang boleh mengubah harga tiket" };
+  if (!Number.isInteger(harga) || harga < 1 || harga > MAKS_HARGA_TIKET)
+    return { success: false, message: "Harga tidak valid (Rp1–Rp10.000.000)" };
+  try {
+    const lama = await prisma.$transaction(async (tx) => {
+      // Kunci yang sama dengan beliTiket: pesanan yang sedang dibuat selesai dulu.
+      await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tiket-stok:${id}`}))) AS kunci`;
+      const lama = await tx.tiket.findUnique({ where: { id }, select: { jenis: true, harga: true } });
+      if (!lama || lama.harga === harga) return lama;
+      await tx.transaksiTiket.updateMany({ where: { tiketId: id, hargaSatuan: null }, data: { hargaSatuan: lama.harga } });
+      await tx.tiket.update({ where: { id }, data: { harga } });
+      return lama;
+    });
+    if (!lama) return { success: false, message: "Tiket tidak ditemukan" };
+    if (lama.harga === harga) return { success: false, message: "Harga masih sama, tidak ada yang diubah" };
+    await catatLog("UBAH_HARGA_TIKET", `Tiket ${lama.jenis}: Rp${lama.harga} → Rp${harga}`);
+    revalidatePath("/admin/tiket");
+    revalidatePath("/admin/tiket/pos");
+    revalidatePath("/tiket");
+    revalidatePath("/");
+    return { success: true };
+  } catch (e) {
+    console.error("ubahHargaTiket error:", e);
     return { success: false };
   }
 }
@@ -300,6 +333,9 @@ export async function reserveKodeTiket() {
   }
 }
 
+const PESAN_HARGA_BERUBAH =
+  "Harga tiket baru saja berubah, pesanan belum dibuat. Muat ulang halaman untuk melihat harga baru. Kalau sudah membayar, jangan bayar lagi — hubungi panitia.";
+
 export async function beliTiket(data: FormData) {
   const dibatasi = await batasiAksi("beli", 40, 10 * 60 * 1000);
   if (dibatasi) return { success: false, message: dibatasi };
@@ -341,9 +377,10 @@ export async function beliTiket(data: FormData) {
   // yang pasti gagal (stok tetap dicek ulang secara atomik di transaksi bawah).
   const tiketCek = await prisma.tiket.findUnique({
     where: { id: tiketId },
-    select: { sisa: true, khususTim: true, khususOts: true, jumlahPerTim: true },
+    select: { harga: true, sisa: true, khususTim: true, khususOts: true, jumlahPerTim: true },
   });
   if (!tiketCek) return { success: false, message: "Tiket tidak ditemukan" };
+  if (hargaBerubah(data.get("hargaTampil"), tiketCek.harga)) return { success: false, message: PESAN_HARGA_BERUBAH };
   if (tiketCek.khususOts)
     return { success: false, message: "Tiket OTS hanya dijual di loket pada hari acara" };
   if (!tiketCek.khususTim && jumlah > MAKS_TIKET_PER_PESANAN)
@@ -386,6 +423,7 @@ export async function beliTiket(data: FormData) {
       await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${`tiket-stok:${tiketId}`}))) AS kunci`;
       const tiket = await tx.tiket.findUnique({ where: { id: tiketId } });
       if (!tiket || tiket.khususOts) throw new Error("TIKET_TIDAK_DITEMUKAN");
+      if (hargaBerubah(data.get("hargaTampil"), tiket.harga)) throw new Error("HARGA_BERUBAH");
       if (jumlah < 1) throw new Error("JUMLAH_INVALID");
       if (tiket.sisa - (await jumlahTertahan(tx, tiketId)) < jumlah) throw new Error("STOK_KURANG");
       if (!Number.isInteger(bundleJumlah) || bundleJumlah < 0 || bundleJumlah > jumlah)
@@ -456,6 +494,7 @@ export async function beliTiket(data: FormData) {
   } catch (e: any) {
     const msg = e?.message ?? "";
     if (msg === "TIKET_TIDAK_DITEMUKAN") return { success: false, message: "Tiket tidak ditemukan" };
+    if (msg === "HARGA_BERUBAH") return { success: false, message: PESAN_HARGA_BERUBAH };
     if (msg === "JUMLAH_INVALID") return { success: false, message: "Jumlah tiket tidak valid" };
     if (msg === "STOK_KURANG") return { success: false, message: "Stok tiket tidak mencukupi" };
     if (msg === "BUNDLE_INVALID") return { success: false, message: "Jumlah paket bundling tidak valid (maksimal 1 per tiket)" };
@@ -532,6 +571,8 @@ export async function jualTiketOffline(data: FormData) {
   try {
     const tiket = await prisma.tiket.findUnique({ where: { id: tiketId } });
     if (!tiket) return { success: false };
+    if (hargaBerubah(data.get("hargaTampil"), tiket.harga))
+      return { success: false, message: "Harga tiket baru saja berubah. Cek total yang baru, lalu jual lagi" };
     if (!Number.isInteger(jumlah) || jumlah < 1)
       return { success: false, message: "Jumlah tidak valid" };
     if (tiket.sisa < jumlah)

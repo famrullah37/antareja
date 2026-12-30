@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { jualTiketOffline, getDynamicQrisTiket } from "@/actions/Tiket";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 
@@ -22,6 +23,7 @@ function formatRupiah(n: number) {
 }
 
 export default function JualOfflineForm({ tikets, qrisUrl }: { tikets: Tiket[]; qrisUrl: string | null }) {
+  const router = useRouter();
   const [selectedTiketId, setSelectedTiketId] = useState(tikets[0]?.id ?? "");
   const [jumlah, setJumlah] = useState(1);
   const [bundleJumlah, setBundleJumlah] = useState(0);
@@ -69,6 +71,7 @@ export default function JualOfflineForm({ tikets, qrisUrl }: { tikets: Tiket[]; 
       setBundleJumlah(0);
     } else {
       toast.error((result as any).message ?? "Gagal menjual tiket", { id: toastId });
+      router.refresh(); // harga/sisa di layar kasir bisa sudah lama
     }
   }
 
@@ -84,6 +87,7 @@ export default function JualOfflineForm({ tikets, qrisUrl }: { tikets: Tiket[]; 
       action={handleSubmit}
       className="bg-white rounded-xl border border-orange-200 p-6 flex flex-col gap-4 max-w-lg"
     >
+      <input type="hidden" name="hargaTampil" value={selectedTiket?.harga ?? ""} />
       <div className="flex items-center gap-2">
         <span className="bg-orange-100 text-orange-700 text-xs font-semibold px-2 py-1 rounded-full">
           OFFLINE

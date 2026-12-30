@@ -27,6 +27,7 @@ const aksiBadge: Record<string, string> = {
   BATAL_PRODUK_POS: "bg-red-100 text-red-700",
   HAPUS_PRODUK_POS: "bg-red-100 text-red-700",
   UBAH_BUNDLING_TIKET: "bg-amber-100 text-amber-700",
+  UBAH_HARGA_TIKET: "bg-amber-100 text-amber-700",
   TOLAK_TIKET: "bg-red-100 text-red-700",
   TOLAK_FOTO: "bg-red-100 text-red-700",
   TOLAK_VOTING: "bg-red-100 text-red-700",
