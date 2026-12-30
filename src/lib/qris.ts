@@ -1,7 +1,7 @@
 import "server-only";
-import { Jimp } from "jimp";
 import jsQR from "jsqr";
 import QRCode from "qrcode";
+import sharp from "sharp";
 
 // ─── EMVCo / QRIS payload helpers ─────────────────────────────────────────────
 // Referensi: QRIS Merchant Presented Mode (spesifikasi Bank Indonesia, berbasis EMVCo QR).
@@ -74,9 +74,16 @@ export function buildDynamicQris(staticPayload: string, amountRupiah: number): s
 /** Baca payload QRIS mentah dari gambar (hasil decode QR pada gambar QRIS statis). */
 export async function decodeQrisFromImage(buffer: Buffer): Promise<string | null> {
   try {
-    const image = await Jimp.read(buffer);
-    const { data, width, height } = image.bitmap;
-    const result = jsQR(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), width, height);
+    // jsQR butuh pixel RGBA. rotate() mengikuti arah foto dari HP; latar transparan
+    // dijadikan putih karena jsQR mengabaikan transparansi dan melihatnya hitam.
+    const { data, info } = await sharp(buffer)
+      .rotate()
+      .flatten({ background: "#ffffff" })
+      .toColourspace("srgb")
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const result = jsQR(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), info.width, info.height);
     return result?.data ?? null;
   } catch {
     return null;
