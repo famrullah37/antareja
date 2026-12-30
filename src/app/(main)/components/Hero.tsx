@@ -1,6 +1,7 @@
 import { RightArrow } from "@/app/components/global/Icons";
 import { SecondaryLinkButton } from "@/app/components/global/LinkButton";
 import { getServerSession } from "@/lib/next-auth";
+import { pendaftaranDitutup } from "@/lib/pendaftaran";
 import { getKonfigUmum } from "@/queries/konfigUmum.query";
 import Image from "next/image";
 import Countdown from "./parts/CountdownKlien";
@@ -67,13 +68,15 @@ export default async function Hero() {
             </p>
 
             <div className="flex flex-wrap gap-3">
-              <SecondaryLinkButton
-                href={dashboardHref}
-                className="group inline-flex items-center gap-2 py-3 px-6 rounded-xl font-bold text-sm hover:bg-primary-500 hover:text-white hover:border-primary-500 transition-all duration-300"
-              >
-                {session ? "Lihat Dashboard" : "Daftar Sekarang"}
-                <RightArrow className="group-hover:translate-x-1 transition-transform duration-300" />
-              </SecondaryLinkButton>
+              {(session || !pendaftaranDitutup(konfig)) && (
+                <SecondaryLinkButton
+                  href={dashboardHref}
+                  className="group inline-flex items-center gap-2 py-3 px-6 rounded-xl font-bold text-sm hover:bg-primary-500 hover:text-white hover:border-primary-500 transition-all duration-300"
+                >
+                  {session ? "Lihat Dashboard" : "Daftar Sekarang"}
+                  <RightArrow className="group-hover:translate-x-1 transition-transform duration-300" />
+                </SecondaryLinkButton>
+              )}
               <a
                 href="#Kategori"
                 className="inline-flex items-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white/80 border border-white/20 hover:bg-white/10 transition-all duration-300"

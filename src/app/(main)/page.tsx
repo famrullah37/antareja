@@ -14,6 +14,7 @@ import RevealSection from "./components/parts/RevealSection";
 import ComingSoon from "./components/ComingSoon";
 import EventJsonLd from "./components/EventJsonLd";
 import InfoPopup from "./components/InfoPopup";
+import { pendaftaranDitutup } from "@/lib/pendaftaran";
 import { getKonfigUmum, type TimelineItem } from "@/queries/konfigUmum.query";
 
 export default async function LandingPage() {
@@ -59,7 +60,7 @@ export default async function LandingPage() {
         <DokumenSection />
       </RevealSection>
       <RevealSection delay={0}>
-        <Daftar />
+        <Daftar ditutup={pendaftaranDitutup(konfig)} />
       </RevealSection>
       <RevealSection delay={0}>
         <BeritaSection />
