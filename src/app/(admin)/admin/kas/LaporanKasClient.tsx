@@ -29,6 +29,7 @@ type TransaksiTiket = {
   id: string; nama: string; email: string; jumlah: number; status: string;
   jenisJual: string; metodePembayaran: string; createdAt: Date;
   kodeUnik: string | null; bundleJumlah: number; bundleHarga: number; bundleIsi: string | null;
+  hargaSatuan: number | null;
   tiket: { jenis: string; harga: number };
 };
 type TransaksiFoto = {

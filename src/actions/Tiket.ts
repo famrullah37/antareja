@@ -9,7 +9,7 @@ import QRCode from "qrcode";
 import { buildDynamicQrisImage, decodeQrisFromImage } from "@/lib/qris";
 import { catatLog } from "@/lib/activityLog";
 import { catatPerubahanRekening } from "@/lib/rekeningLog";
-import { awalanDariKodePendek, kodeTiketPendek, labelBundling, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
+import { awalanDariKodePendek, hargaTiketTransaksi, kodeTiketPendek, labelBundling, MAKS_TIKET_PER_PESANAN, namaTiket, punyaBundling, totalBayarTiket } from "@/lib/tiket";
 
 // Pengaturan tiket (master, harga, bundling): ADMIN & BENDAHARA.
 // Rekening & gambar QRIS hanya boleh diganti ADMIN — dicek di saveKonfigTiket.
@@ -46,6 +46,7 @@ import { cekTandaPesanan, linkPesananTiket } from "@/lib/linkPesanan";
 
 // Ringkasan nominal transaksi tiket untuk email (pesanan diterima & verifikasi).
 function ringkasanTiket(tr: {
+  hargaSatuan: number | null;
   jumlah: number;
   kodeUnik: string | null;
   bundleJumlah: number;
@@ -61,7 +62,7 @@ function ringkasanTiket(tr: {
     metodePembayaran: tr.metodePembayaran,
     tanggal: tr.createdAt,
     rincian: [
-      { label: `${namaTiket(tr.tiket.jenis)} × ${tr.jumlah}`, nominal: tr.tiket.harga * tr.jumlah },
+      { label: `${namaTiket(tr.tiket.jenis)} × ${tr.jumlah}`, nominal: hargaTiketTransaksi(tr) * tr.jumlah },
       ...(tr.bundleJumlah > 0
         ? [{ label: `Bundling ${tr.bundleIsi ?? ""} × ${tr.bundleJumlah}`.trim(), nominal: tr.bundleHarga * tr.bundleJumlah }]
         : []),
@@ -441,6 +442,7 @@ export async function beliTiket(data: FormData) {
         data: {
           tiket: { connect: { id: tiketId } },
           jumlah,
+          hargaSatuan: tiket.harga,
           nama,
           email,
           noHp,
@@ -580,6 +582,7 @@ export async function jualTiketOffline(data: FormData) {
         data: {
           tiket: { connect: { id: tiketId } },
           jumlah,
+          hargaSatuan: tiket.harga,
           nama,
           email,
           noHp,

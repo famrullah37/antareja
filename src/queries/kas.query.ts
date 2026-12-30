@@ -79,7 +79,7 @@ export async function getLaporanKas() {
     ]);
 
   // Per jenis tiket (VERIFIED) — nominal HARUS termasuk kode unik untuk
-  // tiket online (tiket.harga * jumlah + bundling + kodeUnik), itulah nominal yang
+  // tiket online (harga saat dibeli * jumlah + bundling + kodeUnik), itulah nominal yang
   // benar-benar diterima lewat transfer/QRIS. Tiket offline/tunai tidak
   // pernah punya kodeUnik (jualTiketOffline tidak mencadangkannya), jadi
   // aman: (tr.kodeUnik ? parseInt(tr.kodeUnik) : 0) otomatis 0 untuknya.

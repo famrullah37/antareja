@@ -2,10 +2,17 @@
 // Tidak berlaku untuk tiket wajib tim (jumlahnya ditetapkan admin) & POS loket.
 export const MAKS_TIKET_PER_PESANAN = 20;
 
+// Harga per tiket yang berlaku untuk transaksi ini: harga saat dibeli, bukan
+// harga master sekarang (yang bisa sudah diubah panitia).
+export function hargaTiketTransaksi(tr: { hargaSatuan: number | null; tiket: { harga: number } }) {
+  return tr.hargaSatuan ?? tr.tiket.harga;
+}
+
 // Nominal yang benar-benar dibayar untuk satu transaksi tiket:
-// harga tiket × jumlah + harga bundling (snapshot) × jumlah paket + kode unik.
+// harga tiket (snapshot) × jumlah + harga bundling (snapshot) × jumlah paket + kode unik.
 // Tiket offline tidak punya kodeUnik, jadi otomatis 0.
 export function totalBayarTiket(tr: {
+  hargaSatuan: number | null;
   jumlah: number;
   kodeUnik: string | null;
   bundleJumlah: number;
@@ -13,7 +20,7 @@ export function totalBayarTiket(tr: {
   tiket: { harga: number };
 }) {
   return (
-    tr.tiket.harga * tr.jumlah +
+    hargaTiketTransaksi(tr) * tr.jumlah +
     tr.bundleHarga * tr.bundleJumlah +
     (tr.kodeUnik ? parseInt(tr.kodeUnik) : 0)
   );

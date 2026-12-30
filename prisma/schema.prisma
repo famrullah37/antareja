@@ -415,6 +415,9 @@ model TransaksiTiket {
   metodePembayaran String    @default("TRANSFER")
   kodeUnik         String?
   catatanAdmin     String?
+  // Harga tiket saat dibeli — mengubah harga master tidak boleh mengubah kas &
+  // kuitansi lama. null = transaksi sebelum kolom ini dipakai (pakai harga master).
+  hargaSatuan      Int?
   // Snapshot bundling saat beli — harga/isi di master tiket bisa berubah,
   // nominal yang sudah dibayar tidak boleh ikut berubah.
   bundleJumlah     Int       @default(0)
