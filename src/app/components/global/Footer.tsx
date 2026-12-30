@@ -37,7 +37,11 @@ const socials = [
   { icon: <FaWhatsapp />, href: whatsappUrl, label: "WhatsApp" },
 ].filter((s) => !!s.href);
 
-export default function Footer() {
+export default function Footer({ tampilkanDaftar }: { tampilkanDaftar: boolean }) {
+  const halaman = tampilkanDaftar
+    ? HalamanOptions
+    : HalamanOptions.filter((nav) => nav.href !== "/auth/register");
+
   return (
     <footer className="pt-[56px] pb-[39px] px-[21px] sm:px-[52px] bg-white">
       <div className="flex flex-col gap-6 lg:gap-[50px]">
@@ -66,7 +70,7 @@ export default function Footer() {
           </div>
           <div className="flex flex-col gap-6 lg:gap-[72px] items-start lg:items-end">
             <nav aria-label="Navigasi footer" className="flex flex-col gap-3 items-start lg:items-end">
-              {[FootOptions, HalamanOptions].map((grup, i) => (
+              {[FootOptions, halaman].map((grup, i) => (
                 <div key={i} className="flex flex-wrap gap-x-[17px] gap-y-2 sm:gap-x-10 lg:justify-end">
                   {grup.map((nav) => (
                     <Link href={nav.href} key={nav.label}>

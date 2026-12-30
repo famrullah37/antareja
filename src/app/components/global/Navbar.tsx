@@ -52,7 +52,9 @@ const OrgLogos = [
   { src: "/image/logo-telkom-school.png", alt: "Telkom School" },
 ];
 
-export default function Navbar() {
+// Tanpa prop (halaman 404 & error, yang tidak membaca database) tombol Daftar
+// tidak ditampilkan, supaya tidak muncul saat pendaftaran sudah ditutup.
+export default function Navbar({ tampilkanDaftar = false }: { tampilkanDaftar?: boolean }) {
   const [isOpened, setIsOpened] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const { status, data: session } = useSession();
@@ -192,9 +194,11 @@ export default function Navbar() {
                 >
                   Masuk
                 </SecondaryButton>
-                <TertiaryLinkButton href="/auth/register" className="font-bold text-sm px-5 py-2">
-                  Daftar
-                </TertiaryLinkButton>
+                {tampilkanDaftar && (
+                  <TertiaryLinkButton href="/auth/register" className="font-bold text-sm px-5 py-2">
+                    Daftar
+                  </TertiaryLinkButton>
+                )}
               </>
             )}
           </div>
@@ -251,9 +255,11 @@ export default function Navbar() {
                 <Link href="/auth/login" onClick={() => setIsExpanded(false)} className="text-primary-400 text-base font-medium">
                   Masuk
                 </Link>
-                <Link href="/auth/register" onClick={() => setIsExpanded(false)} className="text-white/80 text-base font-medium">
-                  Daftar
-                </Link>
+                {tampilkanDaftar && (
+                  <Link href="/auth/register" onClick={() => setIsExpanded(false)} className="text-white/80 text-base font-medium">
+                    Daftar
+                  </Link>
+                )}
               </>
             )}
           </div>
